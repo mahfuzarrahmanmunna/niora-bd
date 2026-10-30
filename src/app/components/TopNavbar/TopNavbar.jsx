@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import {
   FaSearch,
@@ -18,29 +18,32 @@ import {
   FaUserCircle,
   FaThLarge,
   FaArrowLeft,
+  FaPhoneAlt,
 } from "react-icons/fa";
 import { useCart } from "@/app/context/CartContext";
-import SearchBar from "../SearchBar/page"; // Import the SearchBar component
+import SearchBar from "../SearchBar/page";
 
 const TopNavbar = () => {
   const { data: session, status } = useSession();
-  const { cartCount } = useCart();
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isMobileSearchFocused, setIsMobileSearchFocused] = useState(false);
   const [categories, setCategories] = useState([]);
-  const [allProducts, setAllProducts] = useState([]); // Needed for category counts
+  const [allProducts, setAllProducts] = useState([]);
 
-  const searchContainerRef = useRef(null);
   const categoryDropdownRef = useRef(null);
   const profileDropdownRef = useRef(null);
   const hasFetchedProductsRef = useRef(false);
+  const lastYRef = useRef(0);
+  const { cartCount, openCart: handleOpenCart } = useCart();
+
+  const dark = isScrolled; // alias for readability
 
   // Close overlays on route change
   useEffect(() => {
@@ -70,12 +73,23 @@ const TopNavbar = () => {
     fetchProducts();
   }, []);
 
+  // Scroll: shadow + hide-on-scroll-down / show-on-scroll-up
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", handleScroll);
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled(y > 10);
+      if (y > lastYRef.current && y > 160 && !isMobileMenuOpen) {
+        setIsHidden(true);
+      } else {
+        setIsHidden(false);
+      }
+      lastYRef.current = y;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [isMobileMenuOpen]);
 
+  // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
@@ -95,12 +109,10 @@ const TopNavbar = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
-  };
+  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
 
   const handleCategoryClick = (category) => {
-    router.push(`/product?category=${encodeURIComponent(category)}`);
+    router.push(`/products?category=${encodeURIComponent(category)}`);
     setIsCategoryDropdownOpen(false);
     setIsMobileMenuOpen(false);
   };
@@ -111,17 +123,9 @@ const TopNavbar = () => {
   };
 
   const navLinks = [
-    { href: "/", label: "Home", icon: <FaHome className="w-5 h-5" /> },
-    {
-      href: "/all-products",
-      label: "All Products",
-      icon: <FaBox className="w-5 h-5" />,
-    },
-    {
-      href: "/about-us",
-      label: "About",
-      icon: <FaInfoCircle className="w-5 h-5" />,
-    },
+    { href: "/", label: "Home", icon: <FaHome className="h-5 w-5" /> },
+    { href: "/all-products", label: "All Products", icon: <FaBox className="h-5 w-5" /> },
+    { href: "/about-us", label: "About", icon: <FaInfoCircle className="h-5 w-5" /> },
   ];
 
   const popularCategories = ["Makeup", "Skincare", "Hair Care", "Fragrance"];
@@ -130,279 +134,342 @@ const TopNavbar = () => {
     ...categories.filter((cat) => !popularCategories.includes(cat)),
   ];
 
+  // === Theme tokens (transparent at top → dark gold when scrolled) ===
+  const headerWrapperClasses = `fixed inset-x-0 top-0 z-40 transition-transform duration-300 ${isHidden ? "-translate-y-full" : "translate-y-0"
+    }`;
+
+  const announcementClasses = dark
+    ? "bg-[#0c0904] text-amber-100/90"
+    : "bg-transparent text-white/80";
+
+  const headerClasses = dark
+    ? "border-b border-amber-900/30 bg-[#15110a]/95 backdrop-blur-md shadow-lg shadow-black/40 transition-all duration-500"
+    : "bg-transparent transition-all duration-500";
+
+  // Logo
+  const logoTextClasses =
+    "text-xl font-bold uppercase tracking-[0.18em] text-white md:text-2xl";
+  const logoDotClasses = "text-amber-400";
+
+  // Nav links (active underline uses gold in both states)
+  const linkBase =
+    "relative px-3 py-2 text-[13px] font-semibold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-amber-400 after:transition-transform after:duration-300";
+
+  const linkInactive = "text-white/85 hover:text-white hover:after:scale-x-100";
+  const linkActive = "text-amber-300 after:scale-x-100";
+
+  // Round action buttons (search, profile, cart, menu)
+  const iconBtnClasses = dark
+    ? "flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors duration-300 hover:bg-amber-400/15 hover:text-amber-300"
+    : "flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors duration-300 hover:bg-white/15 hover:text-white";
+
+  // Cart badge
+  const cartBadgeClasses = dark
+    ? "absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-stone-900 ring-2 ring-[#15110a]"
+    : "absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-stone-900 ring-2 ring-white";
+
+  // Avatar when logged in
+  const avatarClasses = dark
+    ? "flex h-7 w-7 items-center justify-center rounded-full bg-amber-400 text-sm font-semibold text-stone-900"
+    : "flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-semibold text-stone-900";
+
+  // Dropdown panel — always dark gold for consistency
+  const dropdownPanelClasses =
+    "absolute top-full z-50 mt-3 overflow-hidden rounded-xl border border-amber-900/30 bg-[#1a1408] shadow-xl shadow-black/50 duration-150 animate-in fade-in zoom-in-95";
+
   return (
     <>
-      {/* --- DESKTOP HEADER --- */}
-      <header
-        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-          isScrolled ? "bg-white shadow-md" : "bg-white shadow-sm"
-        }`}
-      >
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            {/* Logo */}
-            <div className="flex-shrink-0">
-              <Link href="/" className="flex items-center">
-                <span className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                  Dilodoor
-                </span>
-              </Link>
-            </div>
-
-            {/* Desktop Nav */}
-            <nav className="hidden md:flex space-x-1">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`px-3 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                    pathname === link.href
-                      ? "text-indigo-600 bg-indigo-50"
-                      : "text-gray-700 hover:text-indigo-600 hover:bg-gray-50"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
-
-              {/* Desktop Category Dropdown */}
-              <div className="relative" ref={categoryDropdownRef}>
-                <button
-                  onClick={() =>
-                    setIsCategoryDropdownOpen(!isCategoryDropdownOpen)
-                  }
-                  className={`px-3 py-2 text-sm font-medium rounded-md transition-all duration-200 flex items-center ${
-                    pathname.startsWith("/category")
-                      ? "text-indigo-600 bg-indigo-50"
-                      : "text-gray-700 hover:text-indigo-600 hover:bg-gray-50"
-                  }`}
-                >
-                  Categories
-                  <FaChevronDown
-                    className={`ml-1 h-4 w-4 transition-transform duration-200 ${
-                      isCategoryDropdownOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {isCategoryDropdownOpen && (
-                  <div className="absolute top-full left-0 mt-1 w-56 bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-96 overflow-y-auto">
-                    <div className="py-2">
-                      {sortedCategories.map((category) => (
-                        <button
-                          key={category}
-                          onClick={() => handleCategoryClick(category)}
-                          className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors duration-200"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span>{category}</span>
-                            <span className="text-xs text-gray-400">
-                              {
-                                allProducts.filter(
-                                  (p) => p.category === category,
-                                ).length
-                              }{" "}
-                              items
-                            </span>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </nav>
-
-            {/* Desktop Right Actions */}
-            <div className="flex items-center space-x-3">
-              {/* Desktop Search Component */}
-              <div className="hidden md:block" ref={searchContainerRef}>
-                <SearchBar />
-              </div>
-
-              {/* Profile Dropdown */}
-              <div className="relative" ref={profileDropdownRef}>
-                <button
-                  onClick={() =>
-                    setIsProfileDropdownOpen(!isProfileDropdownOpen)
-                  }
-                  className="p-2 rounded-full text-gray-600 hover:text-indigo-600 hover:bg-gray-100 focus:outline-none transition-all"
-                >
-                  {status === "loading" ? (
-                    <div className="h-6 w-6 rounded-full bg-gray-300 animate-pulse"></div>
-                  ) : session ? (
-                    <div className="h-6 w-6 rounded-full bg-indigo-600 flex items-center justify-center text-white text-sm font-medium">
-                      {session.user.name
-                        ? session.user.name.charAt(0).toUpperCase()
-                        : "U"}
-                    </div>
-                  ) : (
-                    <FaUser className="h-6 w-6" />
-                  )}
-                </button>
-
-                {isProfileDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-xl z-50">
-                    {status === "loading" ? (
-                      <div className="px-4 py-3 text-center">
-                        <div className="h-4 w-20 bg-gray-300 rounded animate-pulse mx-auto mb-2"></div>
-                      </div>
-                    ) : session ? (
-                      <>
-                        <div className="px-4 py-3 border-b border-gray-100">
-                          <p className="text-sm font-medium text-gray-900">
-                            {session.user.name}
-                          </p>
-                          <p className="text-xs text-gray-500 truncate">
-                            {session.user.email}
-                          </p>
-                        </div>
-                        <div className="py-1">
-                          <Link
-                            href="/account"
-                            className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                          >
-                            My Profile
-                          </Link>
-                          <Link
-                            href="/manage-my-order"
-                            className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                            onClick={() => setIsProfileDropdownOpen(false)}
-                          >
-                            My Orders
-                          </Link>
-
-                          {session.user.role === "admin" && (
-                            <Link
-                              href="/dashboard"
-                              className="block px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50"
-                              onClick={() => setIsProfileDropdownOpen(false)}
-                            >
-                              Admin Dashboard
-                            </Link>
-                          )}
-                        </div>
-                        <div className="py-1 border-t border-gray-100">
-                          <button
-                            onClick={() => {
-                              setIsProfileDropdownOpen(false);
-                              handleSignOut();
-                            }}
-                            className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                          >
-                            Sign Out
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="py-1">
-                        <Link
-                          href="/sign-in"
-                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                          onClick={() => setIsProfileDropdownOpen(false)}
-                        >
-                          Sign In
-                        </Link>
-                        <Link
-                          href="/sign-up"
-                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                          onClick={() => setIsProfileDropdownOpen(false)}
-                        >
-                          Create Account
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Cart Icon */}
-              <Link
-                href="/manage-add-to-cart"
-                className="p-2 rounded-full text-gray-600 hover:text-indigo-600 hover:bg-gray-100 relative transition-all"
+      {/* ===== FIXED HEADER WRAPPER (announcement + nav) ===== */}
+      <div className={headerWrapperClasses}>
+        {/* --- Announcement Bar --- */}
+        <div className={`hidden md:block ${announcementClasses}`}>
+          <div className="mx-auto flex h-9 w-full max-w-7xl items-center justify-between px-4 text-xs sm:px-6 lg:px-8">
+            <p className="tracking-wide">
+              Free delivery on orders over{" "}
+              <span className="font-medium text-amber-300">৳2,000</span>
+            </p>
+            <div className="flex items-center gap-2">
+              <FaPhoneAlt className="h-3 w-3" />
+              <span>Hotline:</span>
+              <a
+                href="tel:+8801XXXXXXXXX"
+                className="text-white transition-colors hover:text-amber-300"
               >
-                <FaShoppingCart className="h-6 w-6" />
-                {cartCount > 0 && (
-                  <span className="absolute top-1 right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full">
-                    {cartCount > 99 ? "99+" : cartCount}
-                  </span>
-                )}
-              </Link>
-
-              {/* Mobile Search Trigger (Icon Only) */}
-              <button
-                onClick={() => setIsMobileSearchFocused(true)}
-                className="md:hidden p-2 rounded-full text-gray-600 hover:text-indigo-600 hover:bg-gray-100"
-              >
-                <FaSearch className="h-6 w-6" />
-              </button>
-
-              {/* Mobile Menu Trigger */}
-              <button
-                onClick={toggleMobileMenu}
-                className="md:hidden p-2 rounded-md text-gray-600 hover:text-indigo-600 hover:bg-gray-100 focus:outline-none transition-all"
-              >
-                <span className="sr-only">Open main menu</span>
-                {!isMobileMenuOpen ? (
-                  <FaBars className="h-6 w-6" />
-                ) : (
-                  <FaTimes className="h-6 w-6" />
-                )}
-              </button>
+                +880 1XXX-XXXXXX
+              </a>
             </div>
           </div>
         </div>
-      </header>
 
-      {/* --- MOBILE SIDEBAR MENU (Off-Canvas) --- */}
-      {/* Backdrop */}
+        {/* --- Main Header --- */}
+        <header className={headerClasses}>
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex h-16 items-center justify-between lg:h-[72px]">
+              {/* Logo */}
+              <div className="flex-shrink-0">
+                <Link href="/" className="flex items-baseline">
+                  <span className={logoTextClasses}>
+                    mrimperial<span className={logoDotClasses}>.</span>
+                  </span>
+                </Link>
+              </div>
+
+              {/* Desktop Nav */}
+              <nav className="hidden items-center md:flex">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`${linkBase} ${pathname === link.href ? linkActive : linkInactive
+                      }`}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+
+                {/* Categories Dropdown */}
+                <div className="relative" ref={categoryDropdownRef}>
+                  <button
+                    onClick={() =>
+                      setIsCategoryDropdownOpen(!isCategoryDropdownOpen)
+                    }
+                    className={`${linkBase} flex items-center ${pathname.startsWith("/product") ? linkActive : linkInactive
+                      }`}
+                  >
+                    Categories
+                    <FaChevronDown
+                      className={`ml-1.5 h-3 w-3 transition-transform duration-200 ${isCategoryDropdownOpen ? "rotate-180" : ""
+                        }`}
+                    />
+                  </button>
+
+                  {isCategoryDropdownOpen && (
+                    <div
+                      className={`${dropdownPanelClasses} left-0 w-72 origin-top-left`}
+                    >
+                      <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-widest text-amber-300/60">
+                        Shop by Category
+                      </p>
+                      <div className="max-h-80 overflow-y-auto pb-2">
+                        {sortedCategories.map((category) => (
+                          <button
+                            key={category}
+                            onClick={() => handleCategoryClick(category)}
+                            className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-amber-100/80 transition-colors duration-150 hover:bg-amber-400/10 hover:text-amber-300"
+                          >
+                            <span>{category}</span>
+                            <span className="text-xs text-amber-200/40">
+                              {allProducts.filter((p) => p.category === category).length} items
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="border-t border-amber-900/30">
+                        <Link
+                          href="/all-products"
+                          onClick={() => setIsCategoryDropdownOpen(false)}
+                          className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-400/10 hover:text-amber-200"
+                        >
+                          Browse All Products
+                          <span aria-hidden>→</span>
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </nav>
+
+              {/* Right Actions */}
+              <div className="flex items-center gap-1.5 md:gap-2">
+                {/* Desktop Search */}
+                <div className="hidden w-56 lg:block xl:w-72">
+                  <SearchBar />
+                </div>
+
+                {/* Profile */}
+                <div className="relative" ref={profileDropdownRef}>
+                  <button
+                    onClick={() =>
+                      setIsProfileDropdownOpen(!isProfileDropdownOpen)
+                    }
+                    className={iconBtnClasses}
+                    aria-label="Account"
+                  >
+                    {status === "loading" ? (
+                      <div className="h-6 w-6 animate-pulse rounded-full bg-white/20" />
+                    ) : session ? (
+                      <div className={avatarClasses}>
+                        {session.user.name
+                          ? session.user.name.charAt(0).toUpperCase()
+                          : "U"}
+                      </div>
+                    ) : (
+                      <FaUser className="h-5 w-5" />
+                    )}
+                  </button>
+
+                  {isProfileDropdownOpen && (
+                    <div className={`${dropdownPanelClasses} right-0 w-60 origin-top-right`}>
+                      {status === "loading" ? (
+                        <div className="px-4 py-4">
+                          <div className="mx-auto mb-2 h-4 w-24 animate-pulse rounded bg-white/15" />
+                          <div className="mx-auto h-3 w-32 animate-pulse rounded bg-white/10" />
+                        </div>
+                      ) : session ? (
+                        <>
+                          <div className="border-b border-amber-900/30 bg-[#0c0904] px-4 py-3">
+                            <p className="truncate text-sm font-semibold text-amber-100">
+                              {session.user.name}
+                            </p>
+                            <p className="truncate text-xs text-amber-200/50">
+                              {session.user.email}
+                            </p>
+                          </div>
+                          <div className="py-1.5">
+                            <Link
+                              href="/account"
+                              onClick={() => setIsProfileDropdownOpen(false)}
+                              className="flex items-center gap-3 px-4 py-2.5 text-sm text-amber-100/80 transition-colors hover:bg-amber-400/10 hover:text-amber-200"
+                            >
+                              <FaUserCircle className="h-4 w-4 text-amber-300/50" /> My Profile
+                            </Link>
+                            <Link
+                              href="/manage-my-order"
+                              onClick={() => setIsProfileDropdownOpen(false)}
+                              className="flex items-center gap-3 px-4 py-2.5 text-sm text-amber-100/80 transition-colors hover:bg-amber-400/10 hover:text-amber-200"
+                            >
+                              <FaBox className="h-4 w-4 text-amber-300/50" /> My Orders
+                            </Link>
+                            {session.user.role === "admin" && (
+                              <Link
+                                href="/dashboard"
+                                onClick={() => setIsProfileDropdownOpen(false)}
+                                className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-amber-300 transition-colors hover:bg-amber-400/10"
+                              >
+                                <FaThLarge className="h-4 w-4" /> Admin Dashboard
+                              </Link>
+                            )}
+                          </div>
+                          <div className="border-t border-amber-900/30 py-1.5">
+                            <button
+                              onClick={() => {
+                                setIsProfileDropdownOpen(false);
+                                handleSignOut();
+                              }}
+                              className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-rose-400 transition-colors hover:bg-rose-500/10"
+                            >
+                              <FaSignOutAlt className="h-4 w-4" /> Sign Out
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="p-3">
+                          <Link
+                            href="/sign-in"
+                            onClick={() => setIsProfileDropdownOpen(false)}
+                            className="mb-2 block w-full rounded-lg bg-amber-400 px-4 py-2.5 text-center text-sm font-semibold text-stone-900 transition-colors hover:bg-amber-300"
+                          >
+                            Sign In
+                          </Link>
+                          <Link
+                            href="/sign-up"
+                            onClick={() => setIsProfileDropdownOpen(false)}
+                            className="block w-full rounded-lg border border-amber-700/40 px-4 py-2.5 text-center text-sm font-semibold text-amber-100 transition-colors hover:border-amber-400 hover:text-amber-300"
+                          >
+                            Create Account
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Cart */}
+                {/* Cart */}
+                <button
+                  onClick={handleOpenCart}
+                  className={`relative ${iconBtnClasses}`}
+                  aria-label="Open cart"
+                >
+                  <FaShoppingCart className="h-5 w-5" />
+                  {cartCount > 0 && (
+                    <span className={cartBadgeClasses}>
+                      {cartCount > 99 ? "99+" : cartCount}
+                    </span>
+                  )}
+                </button>
+
+                {/* Mobile Search Trigger */}
+                <button
+                  onClick={() => setIsMobileSearchFocused(true)}
+                  className={`${iconBtnClasses} md:hidden`}
+                  aria-label="Search"
+                >
+                  <FaSearch className="h-5 w-5" />
+                </button>
+
+                {/* Mobile Menu Trigger */}
+                <button
+                  onClick={toggleMobileMenu}
+                  className={`${iconBtnClasses} md:hidden`}
+                  aria-label="Menu"
+                >
+                  {isMobileMenuOpen ? (
+                    <FaTimes className="h-5 w-5" />
+                  ) : (
+                    <FaBars className="h-5 w-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+      </div>
+
+      {/* ===== MOBILE SIDEBAR MENU ===== */}
       <div
-        className={`fixed inset-0 bg-black/50 z-50 transition-opacity duration-300 md:hidden ${
-          isMobileMenuOpen ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
+        className={`fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-sm transition-opacity duration-300 md:hidden ${isMobileMenuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+          }`}
         onClick={toggleMobileMenu}
       />
 
-      {/* Sidebar Drawer */}
       <div
-        className={`fixed top-0 right-0 h-full w-3/4 max-w-sm bg-white z-50 shadow-2xl transform transition-transform duration-300 ease-in-out md:hidden flex flex-col ${
-          isMobileMenuOpen ? "translate-x-0" : "translate-x-full"
-        }`}
+        className={`fixed right-0 top-0 z-50 flex h-full w-4/5 max-w-sm transform flex-col bg-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? "translate-x-0" : "translate-x-full"
+          }`}
       >
         {/* Sidebar Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-          <h2 className="text-lg font-bold text-gray-800">Menu</h2>
+        <div className="flex items-center justify-between border-b border-stone-100 px-6 py-4">
+          <span className="text-base font-bold uppercase tracking-[0.18em] text-stone-900">
+            mrimperial<span className="text-amber-500">.</span>
+          </span>
           <button
             onClick={toggleMobileMenu}
-            className="p-2 text-gray-500 hover:text-red-500 transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900"
           >
             <FaTimes className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Sidebar Content (Scrollable) */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        {/* Sidebar Content */}
+        <div className="flex-1 space-y-6 overflow-y-auto p-4">
           {/* User Section */}
           {session ? (
-            <div className="flex items-center space-x-3 p-3 bg-indigo-50 rounded-lg border border-indigo-100">
-              <div className="h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold">
+            <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-stone-50 p-3">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-amber-500 font-bold text-white">
                 {session.user.name?.charAt(0).toUpperCase()}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 truncate">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-stone-900">
                   {session.user.name}
                 </p>
-                <p className="text-xs text-gray-500 truncate">
-                  {session.user.email}
-                </p>
+                <p className="truncate text-xs text-stone-500">{session.user.email}</p>
               </div>
             </div>
           ) : (
             <Link
               href="/sign-in"
               onClick={toggleMobileMenu}
-              className="flex items-center justify-center w-full py-3 bg-indigo-600 text-white rounded-lg font-medium shadow-md hover:bg-indigo-700 transition-colors"
+              className="block w-full rounded-lg bg-amber-500 py-3 text-center font-semibold text-white shadow-sm transition-colors hover:bg-amber-600"
             >
               Sign In / Register
             </Link>
@@ -415,21 +482,20 @@ const TopNavbar = () => {
                 key={link.href}
                 href={link.href}
                 onClick={toggleMobileMenu}
-                className={`flex items-center space-x-3 px-4 py-3 rounded-lg text-base font-medium transition-colors ${
-                  pathname === link.href
-                    ? "text-indigo-600 bg-indigo-50"
-                    : "text-gray-700 hover:bg-gray-100"
-                }`}
+                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-[15px] font-medium transition-colors ${pathname === link.href
+                    ? "bg-amber-50 text-amber-700"
+                    : "text-stone-700 hover:bg-stone-100"
+                  }`}
               >
-                {link.icon}
+                <span className="text-stone-400">{link.icon}</span>
                 <span>{link.label}</span>
               </Link>
             ))}
           </div>
 
-          {/* Categories (Grid Layout) */}
+          {/* Categories */}
           <div>
-            <h3 className="px-2 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+            <h3 className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-widest text-stone-400">
               Categories
             </h3>
             <div className="grid grid-cols-2 gap-2">
@@ -437,10 +503,9 @@ const TopNavbar = () => {
                 <button
                   key={category}
                   onClick={() => handleCategoryClick(category)}
-                  className="flex items-center justify-between px-3 py-2 text-sm text-gray-700 bg-gray-50 rounded-md hover:bg-indigo-50 hover:text-indigo-700 transition-colors border border-transparent hover:border-indigo-100"
+                  className="truncate rounded-lg border border-stone-200 px-3 py-2.5 text-left text-sm text-stone-700 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
                 >
-                  <span className="truncate">{category}</span>
-                  <FaChevronDown className="w-3 h-3 text-gray-400" />
+                  {category}
                 </button>
               ))}
             </div>
@@ -448,40 +513,37 @@ const TopNavbar = () => {
               <Link
                 href="/categories"
                 onClick={toggleMobileMenu}
-                className="mt-3 block text-center text-sm text-indigo-600 font-medium hover:underline"
+                className="mt-3 block text-center text-sm font-semibold text-amber-600 hover:underline"
               >
                 View All Categories
               </Link>
             )}
           </div>
 
-          {/* Account Links (If Logged In) */}
+          {/* Account Links */}
           {session && (
-            <div className="pt-4 border-t border-gray-100 space-y-1">
+            <div className="space-y-1 border-t border-stone-100 pt-4">
               <Link
                 href="/account"
                 onClick={toggleMobileMenu}
-                className="flex items-center space-x-3 px-4 py-3 text-base text-gray-700 hover:bg-gray-50 rounded-lg"
+                className="flex items-center gap-3 rounded-lg px-4 py-3 text-[15px] text-stone-700 transition-colors hover:bg-stone-100"
               >
-                <FaUserCircle className="w-5 h-5" />
-                <span>My Profile</span>
+                <FaUserCircle className="h-5 w-5 text-stone-400" /> My Profile
               </Link>
               <Link
                 href="/manage-my-order"
                 onClick={toggleMobileMenu}
-                className="flex items-center space-x-3 px-4 py-3 text-base text-gray-700 hover:bg-gray-50 rounded-lg"
+                className="flex items-center gap-3 rounded-lg px-4 py-3 text-[15px] text-stone-700 transition-colors hover:bg-stone-100"
               >
-                <FaBox className="w-5 h-5" />
-                <span>My Orders</span>
+                <FaBox className="h-5 w-5 text-stone-400" /> My Orders
               </Link>
               {session.user.role === "admin" && (
                 <Link
                   href="/dashboard"
                   onClick={toggleMobileMenu}
-                  className="flex items-center space-x-3 px-4 py-3 text-base text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100"
+                  className="flex items-center gap-3 rounded-lg bg-amber-50 px-4 py-3 text-[15px] font-medium text-amber-700 transition-colors hover:bg-amber-100"
                 >
-                  <FaThLarge className="w-5 h-5" />
-                  <span>Admin Dashboard</span>
+                  <FaThLarge className="h-5 w-5" /> Admin Dashboard
                 </Link>
               )}
               <button
@@ -489,40 +551,34 @@ const TopNavbar = () => {
                   toggleMobileMenu();
                   handleSignOut();
                 }}
-                className="flex items-center space-x-3 w-full px-4 py-3 text-base text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-[15px] text-rose-600 transition-colors hover:bg-rose-50"
               >
-                <FaSignOutAlt className="w-5 h-5" />
-                <span>Sign Out</span>
+                <FaSignOutAlt className="h-5 w-5" /> Sign Out
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* --- MOBILE SEARCH OVERLAY (Using SearchBar Component) --- */}
+      {/* ===== MOBILE SEARCH OVERLAY ===== */}
       {isMobileSearchFocused && (
-        <div className="fixed inset-0 z-[60] bg-white md:hidden flex flex-col animate-in fade-in slide-in-from-top-4 duration-200">
-          {/* Overlay Header with Cancel Button */}
-          <div className="flex items-center p-4 border-b border-gray-100 shadow-sm bg-white sticky top-0 z-10">
+        <div className="fixed inset-0 z-[60] flex flex-col bg-white duration-200 md:hidden animate-in fade-in slide-in-from-top-4">
+          <div className="sticky top-0 z-10 flex items-center border-b border-stone-100 bg-white p-4 shadow-sm">
             <button
               onClick={() => setIsMobileSearchFocused(false)}
-              className="mr-3 text-gray-500 hover:text-gray-900 flex items-center"
+              className="mr-3 flex items-center text-stone-500 transition-colors hover:text-stone-900"
             >
               <FaArrowLeft className="h-5 w-5" />
-              <span className="ml-1 text-sm font-medium">Back</span>
+              <span className="ml-1.5 text-sm font-medium">Back</span>
             </button>
-
-            {/* --- RENDERING THE SEARCHBAR COMPONENT HERE --- */}
             <div className="flex-1">
               <SearchBar
                 placeholder="Search products..."
-                onLinkClick={() => setIsMobileSearchFocused(false)} // Closes this overlay when a result is clicked
+                onLinkClick={() => setIsMobileSearchFocused(false)}
               />
             </div>
           </div>
-
-          {/* Optional: Empty state or helper text below the search bar */}
-          <div className="flex-1 bg-gray-50"></div>
+          <div className="flex-1 bg-stone-50" />
         </div>
       )}
     </>

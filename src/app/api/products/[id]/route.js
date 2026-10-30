@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server';
 import { dbConnect } from '@/lib/dbConnect';
 import { ObjectId } from 'mongodb';
+import { buildProductSlug } from '@/lib/slug';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 
@@ -165,6 +166,7 @@ export async function PUT(request, { params }) {
 
         // Add updated timestamp
         updateData.updatedAt = new Date();
+        updateData.slug = buildProductSlug({ ...product, ...updateData });
 
         console.log('Update data:', updateData);
 

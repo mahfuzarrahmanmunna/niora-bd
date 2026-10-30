@@ -77,7 +77,7 @@ export async function POST(request) {
     const newOrder = {
       userId,
       items: verifiedItems,
-      totalPrice: totalPrice * 3 || calculatedTotal,
+      totalPrice: totalPrice || calculatedTotal,
       shippingCost: shippingCost || 0,
       shippingLocation: shippingLocation || "inside",
       paymentMethod: "cod",

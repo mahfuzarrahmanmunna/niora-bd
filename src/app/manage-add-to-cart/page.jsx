@@ -14,6 +14,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { buildProductSlug } from "@/lib/slug";
 
 const CartPage = () => {
   const { cartItems: contextCartItems, setCartItems: setContextCartItems } =
@@ -457,7 +458,7 @@ const CartPage = () => {
 
                     <div className="flex-1">
                       <Link
-                        href={`/product/${item.productId}`}
+                        href={`/product/${buildProductSlug(item.product)}`}
                         className="text-lg font-medium hover:text-blue-600"
                       >
                         {item.product?.name || "Product"}

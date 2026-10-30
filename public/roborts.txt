@@ -4,4 +4,4 @@ Disallow: /dashboard/
 Disallow: /api/
 Allow: /
 
-Sitemap: https://dilodoor.com
+Sitemap: https://mrimperial.com

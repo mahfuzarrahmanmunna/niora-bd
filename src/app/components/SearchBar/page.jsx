@@ -4,42 +4,32 @@ import { useRouter } from "next/navigation";
 import { FaSearch, FaTimes, FaSpinner } from "react-icons/fa";
 import Image from "next/image";
 import Link from "next/link";
+import { useProductCatalog } from "@/app/hooks/useProductCatalog";
+import { buildProductSlug } from "@/lib/slug";
 
 const SearchBar = ({
   placeholder = "Search products...",
   className = "",
-  onLinkClick, // New prop to notify parent (Navbar) when a link is clicked
+  onLinkClick,
 }) => {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const {
+    data: products = [],
+    isLoading,
+    error,
+  } = useProductCatalog();
 
   const searchContainerRef = useRef(null);
 
-  // Fetch all products once when component mounts
   useEffect(() => {
-    const fetchProducts = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch("/api/products");
-        if (response.ok) {
-          const data = await response.json();
-          setProducts(data.data || []);
-        }
-      } catch (error) {
-        console.error("Error fetching products for search:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    if (error) {
+      console.error("Error fetching products for search:", error);
+    }
+  }, [error]);
 
-    fetchProducts();
-  }, []);
-
-  // Handle outside click to close suggestions
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (
@@ -49,12 +39,10 @@ const SearchBar = ({
         setShowSuggestions(false);
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Handle input change
   const handleInputChange = (e) => {
     const value = e.target.value;
     setQuery(value);
@@ -65,13 +53,11 @@ const SearchBar = ({
       return;
     }
 
-    // Filter products locally based on Name, Brand, or Category
     const searchTerm = value.toLowerCase();
     const filtered = products.filter((product) => {
       const name = (product.name || "").toLowerCase();
       const brand = (product.brand || "").toLowerCase();
       const category = (product.category || "").toLowerCase();
-
       return (
         name.includes(searchTerm) ||
         brand.includes(searchTerm) ||
@@ -79,21 +65,19 @@ const SearchBar = ({
       );
     });
 
-    setFilteredProducts(filtered.slice(0, 5)); // Show max 5 suggestions
+    setFilteredProducts(filtered.slice(0, 5));
     setShowSuggestions(true);
   };
 
-  // Handle form submission
   const handleSubmit = (e) => {
     e.preventDefault();
     if (query.trim()) {
       setShowSuggestions(false);
-      if (onLinkClick) onLinkClick(); // Close parent overlay if exists
+      if (onLinkClick) onLinkClick();
       router.push(`/search?q=${encodeURIComponent(query)}`);
     }
   };
 
-  // Helper to format price
   const formatPrice = (price) => {
     const num = typeof price === "string" ? parseFloat(price) : price;
     return isNaN(num) ? "0.00" : num.toFixed(2);
@@ -108,16 +92,17 @@ const SearchBar = ({
           onChange={handleInputChange}
           onFocus={() => query.trim() && setShowSuggestions(true)}
           placeholder={placeholder}
-          className="w-full px-4 py-2 pl-10 text-sm text-gray-700 bg-gray-100 border border-transparent rounded-full focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all duration-200"
+          className="w-full rounded-full border border-stone-200 bg-stone-100/70 py-2.5 pl-10 pr-9 text-sm text-stone-800 outline-none transition-all duration-200 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:ring-2 focus:ring-stone-900/10"
         />
         <button
           type="submit"
-          className="absolute inset-y-0 left-0 flex items-center pl-3"
+          className="absolute inset-y-0 left-0 flex items-center pl-3.5"
+          aria-label="Search"
         >
           {isLoading ? (
-            <FaSpinner className="h-4 w-4 text-gray-400 animate-spin" />
+            <FaSpinner className="h-4 w-4 animate-spin text-stone-400" />
           ) : (
-            <FaSearch className="h-4 w-4 text-gray-500" />
+            <FaSearch className="h-4 w-4 text-stone-400" />
           )}
         </button>
         {query && (
@@ -128,35 +113,33 @@ const SearchBar = ({
               setFilteredProducts([]);
               setShowSuggestions(false);
             }}
-            className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+            className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-stone-400 transition-colors hover:text-stone-700"
+            aria-label="Clear search"
           >
             <FaTimes className="h-4 w-4" />
           </button>
         )}
       </form>
 
-      {/* Suggestions Dropdown */}
+      {/* Suggestions */}
       {showSuggestions && (
-        <div className="absolute top-full left-0 right-0 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-xl z-50 max-h-80 overflow-y-auto">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-xl shadow-stone-900/10 duration-150 animate-in fade-in zoom-in-95">
           {filteredProducts.length > 0 ? (
-            <ul className="py-1">
+            <ul className="py-1.5">
               {filteredProducts.map((product) => {
-                // --- FIX: Always link to Product Details page on Mobile and Desktop ---
-                const productHref = `/product/${product._id}`;
-
+                const productHref = `/product/${buildProductSlug(product)}`;
                 return (
                   <li key={product._id}>
                     <Link
                       href={productHref}
-                      className="block px-4 py-3 hover:bg-gray-50 flex items-center transition-colors"
+                      className="flex items-center px-3 py-2.5 transition-colors hover:bg-stone-50"
                       onClick={() => {
                         setShowSuggestions(false);
-                        if (onLinkClick) onLinkClick(); // Notify parent to close overlay
+                        if (onLinkClick) onLinkClick();
                       }}
                     >
-                      <div className="relative w-10 h-10 mr-3 flex-shrink-0 bg-gray-100 rounded">
+                      <div className="relative mr-3 h-11 w-11 flex-shrink-0 overflow-hidden rounded-lg bg-stone-100">
                         <Image
-                          // Handle missing images gracefully
                           src={
                             (product.images && product.images[0]) ||
                             (product.imageUrls && product.imageUrls[0]) ||
@@ -165,43 +148,44 @@ const SearchBar = ({
                           }
                           alt={product.name}
                           fill
-                          sizes="40px"
-                          className="object-cover rounded"
+                          sizes="44px"
+                          className="object-cover"
                           unoptimized={true}
                         />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900 truncate">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-stone-900">
                           {product.name}
                         </p>
-                        <div className="flex items-center justify-between mt-1">
-                          <p className="text-xs text-gray-500">
-                            {product.brand}
-                          </p>
-                          <p className="text-sm font-bold text-indigo-600">
-                            ৳{formatPrice(product.finalPrice || product.price)}
-                          </p>
-                        </div>
+                        <p className="mt-0.5 text-xs uppercase tracking-wider text-stone-400">
+                          {product.brand}
+                        </p>
                       </div>
+                      <p className="ml-3 flex-shrink-0 text-sm font-semibold text-rose-700">
+                        ৳{formatPrice(product.finalPrice || product.price)}
+                      </p>
                     </Link>
                   </li>
                 );
               })}
-              <li className="border-t border-gray-100">
+              <li className="border-t border-stone-100">
                 <button
                   onClick={(e) => {
                     e.preventDefault();
                     handleSubmit(e);
                   }}
-                  className="w-full text-center px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 font-medium"
+                  className="w-full px-4 py-3 text-center text-sm font-semibold text-stone-900 transition-colors hover:bg-stone-50 hover:text-rose-700"
                 >
-                  View all results for `{query}`
+                  View all results for &ldquo;{query}&rdquo;
                 </button>
               </li>
             </ul>
           ) : (
-            <div className="px-4 py-6 text-center">
-              <p className="text-gray-500 text-sm">No products found.</p>
+            <div className="px-4 py-8 text-center">
+              <p className="text-sm font-medium text-stone-700">No products found</p>
+              <p className="mt-1 text-xs text-stone-400">
+                Try a different keyword, brand, or category
+              </p>
             </div>
           )}
         </div>

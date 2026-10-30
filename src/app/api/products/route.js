@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { dbConnect } from "@/lib/dbConnect";
+import { buildProductSlug } from "@/lib/slug";
 
 export async function GET(request) {
   try {
@@ -14,6 +15,7 @@ export async function GET(request) {
     const search = searchParams.get("search");
     const sortBy = searchParams.get("sortBy") || "createdAt";
     const sortOrder = searchParams.get("sortOrder") || "desc";
+    const listingFields = searchParams.get("fields") === "listing";
 
     // Build query object
     const query = {};
@@ -38,16 +40,31 @@ export async function GET(request) {
     sort[sortBy] = sortOrder === "desc" ? -1 : 1;
 
     try {
-      // Count total documents for pagination info
-      const total = await collection.countDocuments(query);
+      const projection = listingFields
+        ? {
+            name: 1,
+            brand: 1,
+            category: 1,
+            price: 1,
+            finalPrice: 1,
+            discount: 1,
+            rating: 1,
+            images: 1,
+            imageUrls: 1,
+            imageUrl: 1,
+            id: 1,
+          }
+        : undefined;
 
-      // Fetch products with pagination and sorting
-      const products = await collection
-        .find(query)
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .sort(sort)
-        .toArray();
+      const [total, products] = await Promise.all([
+        collection.countDocuments(query),
+        collection
+          .find(query, projection ? { projection } : {})
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .sort(sort)
+          .toArray(),
+      ]);
 
       return NextResponse.json({
         success: true,
@@ -95,6 +112,7 @@ export async function POST(request) {
     // Prepare the product document
     const newProduct = {
       ...body,
+      slug: buildProductSlug(body),
       createdAt: new Date(),
       updatedAt: new Date(),
       // Ensure shipping structure exists even if empty

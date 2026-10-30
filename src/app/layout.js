@@ -17,13 +17,13 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: {
-    default: "Dilidoor - Premium Fashion & Cosmetics",
-    template: "%s | Dilidoor",
+    default: "mrimperial - Premium Fashion & Cosmetics",
+    template: "%s | mrimperial",
   },
   description:
-    "Shop the latest trends in fashion, cosmetics, and accessories at Dilidoor. Discover top brands like Nike, Zara, and more with exclusive deals and fast delivery.",
+    "Shop the latest trends in fashion, cosmetics, and accessories at mrimperial. Discover top brands like Nike, Zara, and more with exclusive deals and fast delivery.",
   keywords: [
-    "Dilidoor",
+    "mrimperial",
     "Online Shopping",
     "Fashion",
     "Cosmetics",
@@ -33,20 +33,20 @@ export const metadata = {
     "Makeup",
     "Skincare",
   ],
-  authors: [{ name: "Dilidoor" }],
+  authors: [{ name: "mrimperial" }],
   openGraph: {
-    title: "Dilidoor",
+    title: "mrimperial",
     description:
-      "Shop the latest trends in fashion, cosmetics, and accessories at Dilidoor.",
+      "Shop the latest trends in fashion, cosmetics, and accessories at mrimperial.",
     type: "website",
     locale: "en_US",
-    siteName: "Dilidoor",
+    siteName: "mrimperial",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dilidoor",
+    title: "mrimperial",
     description:
-      "Shop the latest trends in fashion, cosmetics, and accessories at Dilidoor.",
+      "Shop the latest trends in fashion, cosmetics, and accessories at mrimperial.",
   },
   robots: {
     index: true,

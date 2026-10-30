@@ -1,5 +1,5 @@
 export default function sitemap() {
-  const baseUrl = "https://www.dilodoor.com";
+  const baseUrl = "https://www.mrimperial.com";
 
   const routes = [
     "",

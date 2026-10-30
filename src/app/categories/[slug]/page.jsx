@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { fbq } from "@/lib/fpixel";
+import { buildProductSlug } from "@/lib/slug";
 
 const CategoryPage = () => {
   const [products, setProducts] = useState([]);
@@ -311,7 +312,7 @@ const CategoryPage = () => {
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {filteredProducts.map((product) => (
             <Link
-              href={`/product/${product._id}`}
+              href={`/product/${buildProductSlug(product)}`}
               key={product.id}
               className="group"
             >

@@ -93,3 +93,66 @@ export async function GET(request, { params }) {
         );
     }
 }
+
+// PATCH - Update order status
+export async function PATCH(request, { params }) {
+    try {
+        const { id } = await params;
+        const { status } = await request.json();
+        const allowedStatuses = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+
+        if (!id || !status) {
+            return NextResponse.json(
+                { success: false, message: 'Order ID and status are required' },
+                { status: 400 }
+            );
+        }
+
+        if (!allowedStatuses.includes(status)) {
+            return NextResponse.json(
+                { success: false, message: 'Invalid order status' },
+                { status: 400 }
+            );
+        }
+
+        const collection = await dbConnect('orders');
+        const update = { $set: { status, updatedAt: new Date() } };
+        let result = null;
+
+        if (ObjectId.isValid(id)) {
+            result = await collection.updateOne({ _id: new ObjectId(id) }, update);
+        }
+
+        if (!result || result.matchedCount === 0) {
+            result = await collection.updateOne(
+                {
+                    $or: [
+                        { _id: id },
+                        { id },
+                        { orderId: id },
+                        { transactionId: id }
+                    ]
+                },
+                update
+            );
+        }
+
+        if (result.matchedCount === 0) {
+            return NextResponse.json(
+                { success: false, message: 'Order not found' },
+                { status: 404 }
+            );
+        }
+
+        return NextResponse.json({
+            success: true,
+            message: 'Order status updated successfully'
+        });
+    } catch (error) {
+        console.error('Error updating order status:', error);
+        return NextResponse.json(
+            { success: false, message: 'Failed to update order status', error: error.message },
+            { status: 500 }
+        );
+    }
+}

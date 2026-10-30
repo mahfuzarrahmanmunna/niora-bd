@@ -1,104 +1,149 @@
-// context/CartContext.jsx
 "use client";
-import { createContext, useContext, useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 
-const CartContext = createContext();
+const CartContext = createContext(null);
 
 export const CartProvider = ({ children }) => {
-  const { data: session } = useSession();
-  const [cartItems, setCartItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [cart, setCart] = useState([]);
+  const [cartCount, setCartCount] = useState(0);
+  const [cartTotal, setCartTotal] = useState(0);
+  const [isCartOpen, setIsCartOpen] = useState(false); // ← drawer state
 
-  // Load cart from localStorage on initial render
+  // ---------- Load cart from localStorage on mount ----------
   useEffect(() => {
-    const savedCart = localStorage.getItem("cart");
-    if (savedCart) {
-      try {
-        setCartItems(JSON.parse(savedCart));
-      } catch (e) {
-        console.error("Failed to parse cart", e);
+    try {
+      const saved = localStorage.getItem("cart");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setCart(parsed);
       }
+    } catch (err) {
+      console.error("Failed to load cart:", err);
     }
-    setLoading(false);
   }, []);
 
-  // Persist cart to localStorage whenever it changes
+  // ---------- Persist cart ----------
   useEffect(() => {
-    if (!loading) {
-      localStorage.setItem("cart", JSON.stringify(cartItems));
+    if (typeof window === "undefined") return;
+    localStorage.setItem("cart", JSON.stringify(cart));
+
+    const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const total = cart.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    );
+    setCartCount(count);
+    setCartTotal(total);
+  }, [cart]);
+
+  // ---------- Sync with API (best-effort, non-blocking) ----------
+  const syncWithApi = useCallback(async (productId, quantity, action = "add") => {
+    try {
+      const userId =
+        localStorage.getItem("userId") ||
+        localStorage.getItem("guestUserId") ||
+        "guest-user";
+      await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, productId, quantity, action }),
+      });
+    } catch (err) {
+      console.error("Cart sync error:", err);
     }
-  }, [cartItems, loading]);
+  }, []);
 
-  const getGuestId = () => {
-    if (typeof window === "undefined") return null;
-    let guestId = localStorage.getItem("guestUserId");
-    if (!guestId) {
-      guestId =
-        "guest-" + Date.now() + "-" + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem("guestUserId", guestId);
-    }
-    return guestId;
-  };
+  // ---------- addToCart (auto-opens drawer) ----------
+  const addToCart = useCallback(
+    async (product, quantity = 1) => {
+      const productId = product._id || product.id;
+      const itemPrice = product.finalPrice || product.price || 0;
+      const imageUrl =
+        product.images?.[0] ||
+        product.imageUrls?.[0] ||
+        product.imageUrl ||
+        "";
 
-  const addToCart = async (product, quantity) => {
-    const userId = session?.user?.id || session?.user?._id || getGuestId();
-    const productId = product._id || product.id;
-
-    // 1. Update Local State immediately (for UI reactivity)
-    setCartItems((prevItems) => {
-      const existingItemIndex = prevItems.findIndex(
-        (item) => item.productId === productId,
-      );
-
-      if (existingItemIndex > -1) {
-        const updatedItems = [...prevItems];
-        updatedItems[existingItemIndex].quantity += quantity;
-        return updatedItems;
-      } else {
+      setCart((prev) => {
+        const existing = prev.find((item) => item.productId === productId);
+        if (existing) {
+          return prev.map((item) =>
+            item.productId === productId
+              ? { ...item, quantity: item.quantity + quantity }
+              : item
+          );
+        }
         return [
-          ...prevItems,
+          ...prev,
           {
             productId,
-            quantity,
             name: product.name,
-            price: product.finalPrice || product.price,
-            image: product.imageUrls?.[0] || product.imageUrl,
+            price: itemPrice,
+            image: imageUrl,
+            brand: product.brand || "",
+            quantity,
+            addedAt: new Date().toISOString(),
           },
         ];
-      }
-    });
-
-    // 2. Sync with Backend API
-    try {
-      const response = await fetch("/api/cart", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          userId,
-          productId,
-          quantity,
-        }),
       });
 
-      if (!response.ok) {
-        console.error("Failed to sync cart with server");
-        // Optional: revert local state if API fails
-      }
-    } catch (error) {
-      console.error("Error adding to cart:", error);
-    }
-  };
+      // Auto-open the drawer when an item is added
+      setIsCartOpen(true);
 
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+      // Best-effort API sync (don't block the UI)
+      syncWithApi(productId, quantity, "add");
+    },
+    [syncWithApi]
+  );
+
+  // ---------- updateQuantity ----------
+  const updateQuantity = useCallback((productId, quantity) => {
+    if (quantity < 1) return;
+    setCart((prev) =>
+      prev.map((item) =>
+        item.productId === productId ? { ...item, quantity } : item
+      )
+    );
+  }, []);
+
+  // ---------- removeFromCart ----------
+  const removeFromCart = useCallback((productId) => {
+    setCart((prev) => prev.filter((item) => item.productId !== productId));
+  }, []);
+
+  // ---------- clearCart ----------
+  const clearCart = useCallback(() => {
+    setCart([]);
+  }, []);
+
+  // ---------- Drawer controls ----------
+  const openCart = useCallback(() => setIsCartOpen(true), []);
+  const closeCart = useCallback(() => setIsCartOpen(false), []);
+  const toggleCart = useCallback(() => setIsCartOpen((p) => !p), []);
 
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, cartCount, loading }}>
+    <CartContext.Provider
+      value={{
+        cart,
+        cartCount,
+        cartTotal,
+        isCartOpen,
+        addToCart,
+        updateQuantity,
+        removeFromCart,
+        clearCart,
+        openCart,
+        closeCart,
+        toggleCart,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
 };
 
-export const useCart = () => useContext(CartContext);
+export const useCart = () => {
+  const ctx = useContext(CartContext);
+  if (!ctx) throw new Error("useCart must be used within CartProvider");
+  return ctx;
+};

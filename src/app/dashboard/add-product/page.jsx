@@ -1,334 +1,380 @@
 "use client";
-import { useState } from "react";
-import Head from "next/head";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { X, Upload, Image as ImageIcon } from "lucide-react";
-
-// shadcn/ui components
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+  X,
+  Upload,
+  Package,
+  DollarSign,
+  Tag,
+  Palette,
+  Layers,
+  Truck,
+  ArrowLeft,
+  Loader2,
+  Check,
+  ChevronRight,
+  Plus,
+} from "lucide-react";
 
+// ============ HELPERS ============
+const cn = (...classes) => classes.filter(Boolean).join(" ");
+
+// ============ STATIC REFERENCE DATA (no fetch needed) ============
+const BRANDS = ["SunGuard", "Nike", "Adidas", "Zara", "H&M", "Cotton On"];
+const MATERIALS = ["Cotton", "Polyester", "Wool", "Silk", "Denim", "Leather", "Nylon", "Rayon"];
+const COLORS = ["Red", "Blue", "Green", "Yellow", "Black", "White", "Pink", "Purple", "Orange", "Brown", "Gray", "Multi-color"];
+const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+const SHOE_SIZES = Array.from({ length: 30 }, (_, i) => i + 5);
+
+// ============ SECTION WRAPPER ============
+const FormSection = ({ icon: Icon, title, description, children }) => (
+  <section className="bg-white border border-stone-200 overflow-hidden">
+    <header className="flex items-center gap-3 px-6 py-4 border-b border-stone-200 bg-stone-50/50">
+      <div className="flex h-9 w-9 items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600 flex-shrink-0">
+        <Icon className="h-4 w-4" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="text-sm font-bold uppercase tracking-[0.15em] text-stone-900">{title}</h3>
+        {description && <p className="text-[11px] text-stone-500 mt-0.5">{description}</p>}
+      </div>
+    </header>
+    <div className="p-6">{children}</div>
+  </section>
+);
+
+// ============ FIELD WRAPPER ============
+const Field = ({ label, htmlFor, required, hint, error, children }) => (
+  <div className="space-y-2">
+    <div className="flex items-baseline justify-between">
+      <label htmlFor={htmlFor} className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 font-medium">
+        {label}
+        {required && <span className="text-amber-600 ml-1">*</span>}
+      </label>
+      {hint && <span className="text-[10px] text-stone-400">{hint}</span>}
+    </div>
+    {children}
+    {error && <p className="text-xs text-rose-600 flex items-center gap-1.5"><X className="h-3 w-3" />{error}</p>}
+  </div>
+);
+
+// ============ STYLED INPUTS ============
+const inputCls = (error) =>
+  cn(
+    "w-full px-4 py-3 bg-stone-50 border rounded-none focus:outline-none focus:bg-white text-sm transition-all placeholder-stone-400",
+    error ? "border-rose-400 focus:border-rose-500" : "border-stone-200 focus:border-amber-500"
+  );
+
+const StyledInput = (props) => <input {...props} className={cn(inputCls(props.error), props.className)} />;
+const StyledTextarea = (props) => (
+  <textarea {...props} className={cn(inputCls(false), "resize-none", props.className)} />
+);
+const StyledSelect = ({ children, ...props }) => (
+  <select {...props} className={cn(inputCls(false), "appearance-none cursor-pointer")}>
+    {props.placeholder && <option value="">{props.placeholder}</option>}
+    {children}
+  </select>
+);
+
+// ============ TAG CHIP ============
+const TagChip = ({ label, onRemove, variant = "default" }) => (
+  <span className={cn(
+    "inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border",
+    variant === "default" ? "bg-stone-100 text-stone-700 border-stone-200" : "bg-amber-500/10 text-amber-700 border-amber-500/30"
+  )}>
+    {label}
+    <button type="button" onClick={onRemove} className="text-stone-400 hover:text-rose-500">
+      <X className="h-3 w-3" />
+    </button>
+  </span>
+);
+
+const SizePill = ({ size, active, onClick }) => (
+  <button type="button" onClick={onClick} className={cn(
+    "h-10 px-3 text-xs font-semibold uppercase tracking-wider border transition-all",
+    active ? "bg-amber-500 text-stone-900 border-amber-400" : "bg-stone-50 text-stone-600 border-stone-200 hover:border-amber-400 hover:text-amber-700"
+  )}>
+    {size}
+  </button>
+);
+
+// ============ DYNAMIC FIELD (renders from category.customFields) ============
+const DynamicField = ({ field, value, onChange }) => {
+  const requiredMark = field.required ? <span className="text-amber-600 ml-1">*</span> : null;
+  const unitSuffix = field.unit ? <span className="text-[10px] text-stone-400 ml-1">({field.unit})</span> : null;
+
+  const labelEl = (
+    <label className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 font-medium">
+      {field.label}{requiredMark}{unitSuffix}
+    </label>
+  );
+
+  const wrap = (control) => (
+    <div className="space-y-2">
+      {labelEl}
+      {control}
+      {field.helpText && <p className="text-[10px] text-stone-400">{field.helpText}</p>}
+    </div>
+  );
+
+  switch (field.type) {
+    case "select":
+      return wrap(
+        <StyledSelect value={value || ""} onChange={(e) => onChange(field.name, e.target.value)} placeholder="Select...">
+          {(field.options || []).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+        </StyledSelect>
+      );
+    case "textarea":
+      return wrap(
+        <StyledTextarea value={value || ""} onChange={(e) => onChange(field.name, e.target.value)} placeholder={field.placeholder} rows={3} />
+      );
+    case "boolean":
+      return (
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 cursor-pointer text-sm text-stone-700">
+            <input
+              type="checkbox"
+              checked={Boolean(value)}
+              onChange={(e) => onChange(field.name, e.target.checked)}
+              className="h-4 w-4 text-amber-600 border-stone-300 rounded focus:ring-amber-500"
+            />
+            {field.label}{requiredMark}
+          </label>
+          {field.helpText && <p className="text-[10px] text-stone-400">{field.helpText}</p>}
+        </div>
+      );
+    case "color":
+      return wrap(
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            value={value || "#000000"}
+            onChange={(e) => onChange(field.name, e.target.value)}
+            className="h-10 w-16 border border-stone-200 rounded-none cursor-pointer"
+          />
+          <input
+            type="text"
+            value={value || ""}
+            onChange={(e) => onChange(field.name, e.target.value)}
+            placeholder={field.placeholder || "#RRGGBB"}
+            className={inputCls(false) + " flex-1"}
+          />
+        </div>
+      );
+    case "number":
+      return wrap(
+        <div className="flex items-stretch">
+          <StyledInput
+            type="number"
+            value={value ?? ""}
+            onChange={(e) => onChange(field.name, e.target.value === "" ? "" : parseFloat(e.target.value))}
+            placeholder={field.placeholder}
+            step="any"
+          />
+          {field.unit && (
+            <span className="inline-flex items-center px-3 bg-stone-100 border border-l-0 border-stone-200 text-xs text-stone-600">
+              {field.unit}
+            </span>
+          )}
+        </div>
+      );
+    case "text":
+    default:
+      return wrap(
+        <StyledInput
+          type="text"
+          value={value || ""}
+          onChange={(e) => onChange(field.name, e.target.value)}
+          placeholder={field.placeholder}
+        />
+      );
+  }
+};
+
+// ============ MAIN COMPONENT ============
 export default function AddProduct() {
+  const router = useRouter();
+
   const [productData, setProductData] = useState({
     id: "",
     name: "",
     brand: "",
-    category: "cosmetics",
+    category: "",
     price: "",
     discount: "",
     finalPrice: "",
     color: "",
-    shade: "",
-    volume: "",
-    sizes: [],
-    material: "",
     description: "",
     rating: 0,
     stock: "",
-    images: [],
     expirationDate: "",
-    skinType: "",
     features: [],
-    ingredients: [],
     tags: [],
-    // New Shipping State
-    shipping: {
-      insideDhaka: "",
-      outsideDhaka: "",
-    },
+    shipping: { insideDhaka: "", outsideDhaka: "" },
   });
 
+  // Categories fetched from API (lightweight: just name + id + customFields)
+  const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+
+  // Dynamic custom-field values keyed by field.name
+  const [customFieldValues, setCustomFieldValues] = useState({});
+
+  // Tag input states
   const [newFeature, setNewFeature] = useState("");
-  const [newIngredient, setNewIngredient] = useState("");
   const [newTag, setNewTag] = useState("");
-  const [newBrand, setNewBrand] = useState("");
-  const [newMaterial, setNewMaterial] = useState("");
+
+  // Image upload state
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-  const router = useRouter();
+  // -------- FETCH CATEGORIES (lightweight, runs once on mount) --------
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        // lite=1 skips the product-count aggregation → fast even with 10k products
+        const res = await fetch("/api/categories?lite=1");
+        const data = await res.json();
+        if (!cancelled && data.success) {
+          setCategories(data.data);
+          // Auto-select first category if none selected
+          if (data.data.length > 0 && !productData.category) {
+            setProductData((prev) => ({ ...prev, category: data.data[0].name }));
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load categories:", err);
+        toast.error("Failed to load categories");
+      } finally {
+        if (!cancelled) setCategoriesLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Predefined options
-  const [brands, setBrands] = useState([
-    "SunGuard",
-    "Nike",
-    "Adidas",
-    "Zara",
-    "H&M",
-    "Cotton On",
-  ]);
-  const [materials, setMaterials] = useState([
-    "Cotton",
-    "Polyester",
-    "Wool",
-    "Silk",
-    "Denim",
-    "Leather",
-    "Nylon",
-    "Rayon",
-  ]);
+  // -------- Derived: the currently-selected category object --------
+  const selectedCategory = useMemo(
+    () => categories.find((c) => c.name === productData.category) || null,
+    [categories, productData.category]
+  );
 
-  const categories = [
-    { value: "cosmetics", label: "Cosmetics" },
-    { value: "clothing", label: "Clothing" },
-    { value: "shoes", label: "Shoes" },
-    { value: "blankets", label: "Blankets" },
-    { value: "accessories", label: "Accessories" },
-    { value: "other", label: "Other" },
-  ];
-
-  const skinTypes = [
-    "All skin types",
-    "Dry",
-    "Oily",
-    "Combination",
-    "Sensitive",
-  ];
-  const clothingSizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
-  const shoeSizes = Array.from({ length: 30 }, (_, i) => i + 5); // Sizes 5-34
-  const colors = [
-    "Red",
-    "Blue",
-    "Green",
-    "Yellow",
-    "Black",
-    "White",
-    "Pink",
-    "Purple",
-    "Orange",
-    "Brown",
-    "Gray",
-    "Multi-color",
-  ];
-
+  // -------- Handlers --------
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setProductData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setProductData((prev) => ({ ...prev, [name]: value }));
 
-    // Calculate final price when price or discount changes
     if (name === "price" || name === "discount") {
-      const price =
-        name === "price"
-          ? parseFloat(value) || 0
-          : parseFloat(productData.price) || 0;
-      const discount =
-        name === "discount"
-          ? parseFloat(value) || 0
-          : parseFloat(productData.discount) || 0;
+      const price = name === "price" ? parseFloat(value) || 0 : parseFloat(productData.price) || 0;
+      const discount = name === "discount" ? parseFloat(value) || 0 : parseFloat(productData.discount) || 0;
       const finalPrice = price * (1 - discount / 100);
-      setProductData((prev) => ({
-        ...prev,
-        finalPrice: finalPrice.toFixed(2),
-      }));
+      setProductData((prev) => ({ ...prev, finalPrice: finalPrice.toFixed(2) }));
     }
   };
 
-  // New handler for nested shipping state
+  const handleCategoryChange = (e) => {
+    const name = e.target.value;
+    setProductData((prev) => ({ ...prev, category: name }));
+    // Reset custom field values when category changes
+    setCustomFieldValues({});
+  };
+
+  const handleCustomFieldChange = (fieldName, value) => {
+    setCustomFieldValues((prev) => ({ ...prev, [fieldName]: value }));
+  };
+
   const handleShippingChange = (e) => {
     const { name, value } = e.target;
-    setProductData((prev) => ({
-      ...prev,
-      shipping: {
-        ...prev.shipping,
-        [name]: value,
-      },
-    }));
+    setProductData((prev) => ({ ...prev, shipping: { ...prev.shipping, [name]: value } }));
   };
 
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
-
     if (imageFiles.length + files.length > 5) {
       toast.error("You can upload a maximum of 5 images");
       return;
     }
-
-    const newFiles = [...imageFiles, ...files];
-    setImageFiles(newFiles);
-    const newPreviews = [...imagePreviews];
-
+    setImageFiles((prev) => [...prev, ...files]);
     files.forEach((file) => {
       const reader = new FileReader();
       reader.onloadend = () => {
-        newPreviews.push({
-          file,
-          preview: reader.result,
-          id: Date.now() + Math.random(),
-        });
-        setImagePreviews([...newPreviews]);
+        setImagePreviews((prev) => [...prev, { file, preview: reader.result, id: Date.now() + Math.random() }]);
       };
       reader.readAsDataURL(file);
     });
-
     e.target.value = "";
   };
 
   const removeImage = (index) => {
-    const newPreviews = imagePreviews.filter((_, i) => i !== index);
-    const newFiles = imageFiles.filter((_, i) => i !== index);
-    setImagePreviews(newPreviews);
-    setImageFiles(newFiles);
-  };
-
-  const handleSizeChange = (size) => {
-    setProductData((prev) => ({
-      ...prev,
-      sizes: prev.sizes.includes(size)
-        ? prev.sizes.filter((s) => s !== size)
-        : [...prev.sizes, size],
-    }));
+    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const addFeature = () => {
     if (newFeature.trim()) {
-      setProductData((prev) => ({
-        ...prev,
-        features: [...prev.features, newFeature.trim()],
-      }));
+      setProductData((prev) => ({ ...prev, features: [...prev.features, newFeature.trim()] }));
       setNewFeature("");
     }
   };
-
-  const removeFeature = (index) => {
-    setProductData((prev) => ({
-      ...prev,
-      features: prev.features.filter((_, i) => i !== index),
-    }));
-  };
-
-  const addIngredient = () => {
-    if (newIngredient.trim()) {
-      setProductData((prev) => ({
-        ...prev,
-        ingredients: [...prev.ingredients, newIngredient.trim()],
-      }));
-      setNewIngredient("");
-    }
-  };
-
-  const removeIngredient = (index) => {
-    setProductData((prev) => ({
-      ...prev,
-      ingredients: prev.ingredients.filter((_, i) => i !== index),
-    }));
-  };
+  const removeFeature = (i) => setProductData((prev) => ({ ...prev, features: prev.features.filter((_, x) => x !== i) }));
 
   const addTag = () => {
     if (newTag.trim()) {
-      setProductData((prev) => ({
-        ...prev,
-        tags: [...prev.tags, newTag.trim()],
-      }));
+      setProductData((prev) => ({ ...prev, tags: [...prev.tags, newTag.trim()] }));
       setNewTag("");
     }
   };
+  const removeTag = (i) => setProductData((prev) => ({ ...prev, tags: prev.tags.filter((_, x) => x !== i) }));
 
-  const removeTag = (index) => {
-    setProductData((prev) => ({
-      ...prev,
-      tags: prev.tags.filter((_, i) => i !== index),
-    }));
-  };
-
-  const addBrand = () => {
-    if (newBrand.trim() && !brands.includes(newBrand.trim())) {
-      setBrands((prev) => [...prev, newBrand.trim()]);
-      setProductData((prev) => ({
-        ...prev,
-        brand: newBrand.trim(),
-      }));
-      setNewBrand("");
-    }
-  };
-
-  const addMaterial = () => {
-    if (newMaterial.trim() && !materials.includes(newMaterial.trim())) {
-      setMaterials((prev) => [...prev, newMaterial.trim()]);
-      setProductData((prev) => ({
-        ...prev,
-        material: newMaterial.trim(),
-      }));
-      setNewMaterial("");
-    }
-  };
-
+  // -------- Image upload to ImgBB --------
   const uploadImagesToImgBB = async (files) => {
     const apiKey = "f2f3f75de26957d089ecdb402788644c";
-    const uploadPromises = [];
-
-    for (const file of files) {
-      const formData = new FormData();
-      formData.append("key", apiKey);
-      const reader = new FileReader();
-      const base64Promise = new Promise((resolve) => {
-        reader.onloadend = () => {
-          const base64Data = reader.result.replace(
-            /^data:image\/[a-z]+;base64,/,
-            "",
-          );
-          formData.append("image", base64Data);
-          resolve();
-        };
-        reader.readAsDataURL(file);
-      });
-      await base64Promise;
-      const uploadPromise = fetch("https://api.imgbb.com/1/upload", {
-        method: "POST",
-        body: formData,
-      }).then((response) => response.json());
-      uploadPromises.push(uploadPromise);
-    }
-
-    try {
-      const results = await Promise.all(uploadPromises);
-      return results.map((result) => {
-        if (result.success) {
-          return result.data.url;
-        } else {
-          throw new Error(result.error?.message || "Upload failed");
-        }
-      });
-    } catch (error) {
-      console.error("Error uploading images:", error);
-      throw error;
-    }
+    const results = await Promise.all(
+      files.map(async (file) => {
+        const formData = new FormData();
+        formData.append("key", apiKey);
+        const base64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result.replace(/^data:image\/[a-z]+;base64,/, ""));
+          reader.readAsDataURL(file);
+        });
+        formData.append("image", base64);
+        const res = await fetch("https://api.imgbb.com/1/upload", { method: "POST", body: formData });
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error?.message || "Upload failed");
+        return json.data.url;
+      })
+    );
+    return results;
   };
 
+  // -------- Submit --------
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
+      // Validate required custom fields
+      if (selectedCategory?.customFields) {
+        for (const f of selectedCategory.customFields) {
+          if (f.required && (customFieldValues[f.name] === undefined || customFieldValues[f.name] === "")) {
+            toast.error(`"${f.label}" is required`);
+            setIsSubmitting(false);
+            return;
+          }
+        }
+      }
+
       let productId = productData.id;
       if (!productId) {
-        const categoryId = productData.category.substring(0, 3).toUpperCase();
-        const randomId = Math.floor(1000 + Math.random() * 9000);
-        productId = `${categoryId}${randomId}`;
+        const prefix = (productData.category || "PRD").substring(0, 3).toUpperCase();
+        productId = `${prefix}${Math.floor(1000 + Math.random() * 9000)}`;
       }
 
       let imageUrls = [];
@@ -336,10 +382,9 @@ export default function AddProduct() {
         setIsUploadingImages(true);
         try {
           imageUrls = await uploadImagesToImgBB(imageFiles);
-          toast.success("Images uploaded successfully!");
-        } catch (error) {
-          console.error("Error uploading images:", error);
-          toast.error("Failed to upload images. Please try again.");
+          toast.success("Images uploaded!");
+        } catch (err) {
+          toast.error("Image upload failed");
           setIsSubmitting(false);
           setIsUploadingImages(false);
           return;
@@ -357,683 +402,290 @@ export default function AddProduct() {
         finalPrice: parseFloat(productData.finalPrice),
         stock: parseInt(productData.stock),
         rating: parseFloat(productData.rating),
-        // Ensure shipping is converted to numbers
         shipping: {
           insideDhaka: parseFloat(productData.shipping.insideDhaka) || 0,
           outsideDhaka: parseFloat(productData.shipping.outsideDhaka) || 0,
         },
+        // Category-specific dynamic field values
+        customAttributes: customFieldValues,
       };
 
-      // Updated API route to /api/products
-      const response = await fetch("/api/products", {
+      const res = await fetch("/api/products", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(submissionData),
       });
+      const data = await res.json();
 
-      const data = await response.json();
-
-      if (response.ok) {
-        toast.success("Product added successfully!");
-        setTimeout(() => {
-          router.push("/dashboard/manage-products");
-        }, 1500);
+      if (res.ok) {
+        setShowSuccess(true);
+        toast.success("Product added!");
+        setTimeout(() => router.push("/dashboard/manage-products"), 1200);
       } else {
-        toast.error(data.message || "Failed to add product. Please try again.");
+        toast.error(data.message || "Failed to add product");
       }
-    } catch (error) {
-      console.error("Error submitting form:", error);
-      toast.error("An unexpected error occurred. Please try again.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Unexpected error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const renderCategorySpecificFields = () => {
-    switch (productData.category) {
-      case "cosmetics":
-        return (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="shade">Shade</Label>
-              <Input
-                id="shade"
-                name="shade"
-                value={productData.shade}
-                onChange={handleInputChange}
-                placeholder="e.g. Light, Medium, Dark"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="volume">Volume</Label>
-              <Input
-                id="volume"
-                name="volume"
-                value={productData.volume}
-                onChange={handleInputChange}
-                placeholder="e.g. 150ml"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="expirationDate">Expiration Date</Label>
-              <Input
-                id="expirationDate"
-                name="expirationDate"
-                type="date"
-                value={productData.expirationDate}
-                onChange={handleInputChange}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="skinType">Skin Type</Label>
-              <Select
-                name="skinType"
-                value={productData.skinType}
-                onValueChange={(value) =>
-                  setProductData((prev) => ({ ...prev, skinType: value }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select skin type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {skinTypes.map((type) => (
-                    <SelectItem key={type} value={type}>
-                      {type}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="md:col-span-2 grid gap-2">
-              <Label htmlFor="ingredients">Ingredients</Label>
-              <div className="flex gap-2 mb-2">
-                <Input
-                  value={newIngredient}
-                  onChange={(e) => setNewIngredient(e.target.value)}
-                  placeholder="Add ingredient"
-                />
-                <Button type="button" onClick={addIngredient}>
-                  Add
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {productData.ingredients.map((ingredient, index) => (
-                  <Badge
-                    key={index}
-                    variant="secondary"
-                    className="flex items-center gap-1"
-                  >
-                    {ingredient}
-                    <button
-                      type="button"
-                      onClick={() => removeIngredient(index)}
-                      className="text-gray-500 hover:text-gray-700"
-                    >
-                      ×
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </div>
-        );
-
-      case "clothing":
-      case "blankets":
-        return (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="grid gap-2">
-              <Label>Sizes</Label>
-              <div className="grid grid-cols-4 gap-2">
-                {clothingSizes.map((size) => (
-                  <div key={size} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`size-${size}`}
-                      checked={productData.sizes.includes(size)}
-                      onCheckedChange={() => handleSizeChange(size)}
-                    />
-                    <Label htmlFor={`size-${size}`} className="text-sm">
-                      {size}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="material">Material</Label>
-              <div className="flex gap-2">
-                <Select
-                  name="material"
-                  value={productData.material}
-                  onValueChange={(value) =>
-                    setProductData((prev) => ({ ...prev, material: value }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select material" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {materials.map((material) => (
-                      <SelectItem key={material} value={material}>
-                        {material}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    document
-                      .getElementById("new-material-input")
-                      .classList.toggle("hidden")
-                  }
-                >
-                  +
-                </Button>
-              </div>
-              <div id="new-material-input" className="hidden flex gap-2 mt-2">
-                <Input
-                  value={newMaterial}
-                  onChange={(e) => setNewMaterial(e.target.value)}
-                  placeholder="Add new material"
-                />
-                <Button type="button" onClick={addMaterial}>
-                  Add
-                </Button>
-              </div>
-            </div>
-          </div>
-        );
-
-      case "shoes":
-        return (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="grid gap-2">
-              <Label>Sizes</Label>
-              <div className="grid grid-cols-5 gap-2 max-h-40">
-                {shoeSizes.map((size) => (
-                  <div key={size} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`size-${size}`}
-                      checked={productData.sizes.includes(size.toString())}
-                      onCheckedChange={() => handleSizeChange(size.toString())}
-                    />
-                    <Label htmlFor={`size-${size}`} className="text-sm">
-                      {size}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="material">Material</Label>
-              <div className="flex gap-2">
-                <Select
-                  name="material"
-                  value={productData.material}
-                  onValueChange={(value) =>
-                    setProductData((prev) => ({ ...prev, material: value }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select material" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {materials.map((material) => (
-                      <SelectItem key={material} value={material}>
-                        {material}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    document
-                      .getElementById("new-material-input")
-                      .classList.toggle("hidden")
-                  }
-                >
-                  +
-                </Button>
-              </div>
-              <div id="new-material-input" className="hidden flex gap-2 mt-2">
-                <Input
-                  value={newMaterial}
-                  onChange={(e) => setNewMaterial(e.target.value)}
-                  placeholder="Add new material"
-                />
-                <Button type="button" onClick={addMaterial}>
-                  Add
-                </Button>
-              </div>
-            </div>
-          </div>
-        );
-
-      default:
-        return null;
-    }
-  };
-
+  // ============ RENDER ============
   return (
-    <>
-      <Head>
-        <title>Add Product | Dashboard</title>
-        <meta
-          name="description"
-          content="Add a new product to your inventory"
-        />
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
-
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Add New Product</CardTitle>
-              <CardDescription>
-                Fill in the information below to add a new product to your
-                inventory.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="name">Product Name</Label>
-                    <Input
-                      id="name"
-                      name="name"
-                      value={productData.name}
-                      onChange={handleInputChange}
-                      placeholder="e.g. Sunscreen Lotion SPF 50"
-                      required
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="brand">Brand</Label>
-                    <div className="flex gap-2">
-                      <Select
-                        name="brand"
-                        value={productData.brand}
-                        onValueChange={(value) =>
-                          setProductData((prev) => ({ ...prev, brand: value }))
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select brand" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {brands.map((brand) => (
-                            <SelectItem key={brand} value={brand}>
-                              {brand}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          document
-                            .getElementById("new-brand-input")
-                            .classList.toggle("hidden")
-                        }
-                      >
-                        +
-                      </Button>
-                    </div>
-                    <div
-                      id="new-brand-input"
-                      className="hidden flex gap-2 mt-2"
-                    >
-                      <Input
-                        value={newBrand}
-                        onChange={(e) => setNewBrand(e.target.value)}
-                        placeholder="Add new brand"
-                      />
-                      <Button type="button" onClick={addBrand}>
-                        Add
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="category">Category</Label>
-                    <Select
-                      name="category"
-                      value={productData.category}
-                      onValueChange={(value) =>
-                        setProductData((prev) => ({ ...prev, category: value }))
-                      }
-                      required
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem
-                            key={category.value}
-                            value={category.value}
-                          >
-                            {category.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="id">Product ID (Optional)</Label>
-                    <Input
-                      id="id"
-                      name="id"
-                      value={productData.id}
-                      onChange={handleInputChange}
-                      placeholder="e.g. COS025 (Auto-generated if empty)"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="price">Price ($)</Label>
-                    <Input
-                      id="price"
-                      name="price"
-                      type="number"
-                      value={productData.price}
-                      onChange={handleInputChange}
-                      step="0.01"
-                      min="0"
-                      placeholder="22.99"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="discount">Discount (%)</Label>
-                    <Input
-                      id="discount"
-                      name="discount"
-                      type="number"
-                      value={productData.discount}
-                      onChange={handleInputChange}
-                      step="0.01"
-                      min="0"
-                      max="100"
-                      placeholder="15"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="finalPrice">Final Price ($)</Label>
-                    <Input
-                      id="finalPrice"
-                      name="finalPrice"
-                      type="number"
-                      value={productData.finalPrice}
-                      readOnly
-                      className="bg-muted"
-                      placeholder="Auto-calculated"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="color">Color</Label>
-                    <Select
-                      name="color"
-                      value={productData.color}
-                      onValueChange={(value) =>
-                        setProductData((prev) => ({ ...prev, color: value }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select color" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {colors.map((color) => (
-                          <SelectItem key={color} value={color}>
-                            {color}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="stock">Stock Quantity</Label>
-                    <Input
-                      id="stock"
-                      name="stock"
-                      type="number"
-                      value={productData.stock}
-                      onChange={handleInputChange}
-                      min="0"
-                      placeholder="145"
-                      required
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="rating">Rating</Label>
-                    <Select
-                      name="rating"
-                      value={productData.rating.toString()}
-                      onValueChange={(value) =>
-                        setProductData((prev) => ({
-                          ...prev,
-                          rating: parseFloat(value),
-                        }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select rating" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="0">No rating</SelectItem>
-                        <SelectItem value="1">1 Star</SelectItem>
-                        <SelectItem value="2">2 Stars</SelectItem>
-                        <SelectItem value="3">3 Stars</SelectItem>
-                        <SelectItem value="4">4 Stars</SelectItem>
-                        <SelectItem value="5">5 Stars</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    name="description"
-                    value={productData.description}
-                    onChange={handleInputChange}
-                    placeholder="Brief description of product"
-                    rows={3}
-                    required
-                  />
-                </div>
-
-                <div className="grid gap-2">
-                  <Label>Product Images (Max 5)</Label>
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                    <div className="space-y-4">
-                      <div className="flex justify-center">
-                        <ImageIcon className="h-12 w-12 text-gray-400" />
-                      </div>
-                      <div className="flex text-sm text-gray-600">
-                        <label
-                          htmlFor="image-upload"
-                          className="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500"
-                        >
-                          <span>Upload files</span>
-                          <input
-                            id="image-upload"
-                            name="image-upload"
-                            type="file"
-                            className="sr-only"
-                            accept="image/*"
-                            multiple
-                            onChange={handleImageUpload}
-                          />
-                        </label>
-                        <p className="pl-1">or drag and drop</p>
-                      </div>
-                      <p className="text-xs text-gray-500">
-                        PNG, JPG, GIF up to 10MB each
-                      </p>
-                    </div>
-
-                    {imagePreviews.length > 0 && (
-                      <div className="mt-4">
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                          {imagePreviews.map((image, index) => (
-                            <div key={image.id} className="relative group">
-                              <img
-                                src={image.preview}
-                                alt={`Product preview ${index + 1}`}
-                                className="h-24 w-full object-cover rounded-md border"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => removeImage(index)}
-                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                        <p className="text-xs text-gray-500 mt-2">
-                          {imagePreviews.length} of 5 images uploaded
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid gap-2">
-                  <Label>Features</Label>
-                  <div className="flex gap-2 mb-2">
-                    <Input
-                      value={newFeature}
-                      onChange={(e) => setNewFeature(e.target.value)}
-                      placeholder="Add feature"
-                    />
-                    <Button type="button" onClick={addFeature}>
-                      Add
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {productData.features.map((feature, index) => (
-                      <Badge
-                        key={index}
-                        variant="secondary"
-                        className="flex items-center gap-1"
-                      >
-                        {feature}
-                        <button
-                          type="button"
-                          onClick={() => removeFeature(index)}
-                          className="text-gray-500 hover:text-gray-700"
-                        >
-                          ×
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid gap-2">
-                  <Label>Tags</Label>
-                  <div className="flex gap-2 mb-2">
-                    <Input
-                      value={newTag}
-                      onChange={(e) => setNewTag(e.target.value)}
-                      placeholder="Add tag"
-                    />
-                    <Button type="button" onClick={addTag}>
-                      Add
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {productData.tags.map((tag, index) => (
-                      <Badge key={index} className="flex items-center gap-1">
-                        {tag}
-                        <button
-                          type="button"
-                          onClick={() => removeTag(index)}
-                          className="text-gray-500 hover:text-gray-700"
-                        >
-                          ×
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Category-specific fields */}
-                <div className="space-y-4 p-4 bg-gray-50 rounded-md">
-                  <h3 className="text-lg font-medium">
-                    Category Specific Details
-                  </h3>
-                  {renderCategorySpecificFields()}
-                </div>
-
-                {/* NEW: Shipping Information Section */}
-                <div className="space-y-4 p-4 bg-indigo-50/50 rounded-md border border-indigo-100">
-                  <h3 className="text-lg font-medium text-indigo-900">
-                    Shipping Information (Taka)
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="insideDhaka">Inside Dhaka (৳)</Label>
-                      <Input
-                        id="insideDhaka"
-                        name="insideDhaka"
-                        type="number"
-                        value={productData.shipping.insideDhaka}
-                        onChange={handleShippingChange}
-                        placeholder="e.g. 60"
-                        min="0"
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="outsideDhaka">Outside Dhaka (৳)</Label>
-                      <Input
-                        id="outsideDhaka"
-                        name="outsideDhaka"
-                        type="number"
-                        value={productData.shipping.outsideDhaka}
-                        onChange={handleShippingChange}
-                        placeholder="e.g. 120"
-                        min="0"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex justify-end space-x-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => router.back()}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting || isUploadingImages}
-                  >
-                    {isSubmitting
-                      ? isUploadingImages
-                        ? "Uploading Images..."
-                        : "Adding Product..."
-                      : "Add Product"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+    <div className="min-h-screen bg-stone-50">
+      <div className="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        {/* ====== HEADER ====== */}
+        <div className="mb-8">
+          <button
+            onClick={() => router.back()}
+            className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-stone-500 hover:text-amber-700 mb-4"
+          >
+            <ArrowLeft className="h-3 w-3" />
+            Back
+          </button>
+          <div className="flex items-center gap-4 mb-2">
+            <div className="flex h-12 w-12 items-center justify-center bg-stone-900 text-amber-400 border border-stone-800">
+              <Package className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.3em] text-amber-700 mb-1 font-medium">Inventory Management</p>
+              <h1 className="text-3xl font-bold uppercase tracking-[0.1em] text-stone-900">
+                Add New Product<span className="text-amber-500">.</span>
+              </h1>
+            </div>
+          </div>
+          <p className="text-sm text-stone-500 max-w-2xl">
+            Fields marked with <span className="text-amber-600">*</span> are required.
+            Category-specific fields appear automatically based on the selected category.
+          </p>
         </div>
+
+        {showSuccess && (
+          <div className="mb-6 bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center gap-3">
+            <Check className="h-4 w-4 text-emerald-700" />
+            <p className="text-sm text-emerald-700 font-medium">Product added! Redirecting...</p>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* ============ SECTION 1: BASIC INFO ============ */}
+          <FormSection icon={Package} title="Basic Information" description="Core product details">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <Field label="Product Name" htmlFor="name" required>
+                <StyledInput id="name" name="name" value={productData.name} onChange={handleInputChange} placeholder="e.g. Heritage Automatic 42mm" required />
+              </Field>
+
+              <Field label="Brand" htmlFor="brand">
+                <StyledSelect value={productData.brand} onChange={handleInputChange} name="brand" placeholder="Select brand">
+                  {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
+                </StyledSelect>
+              </Field>
+
+              <Field label="Category" htmlFor="category" required>
+                {categoriesLoading ? (
+                  <div className="flex items-center gap-2 px-4 py-3 bg-stone-50 border border-stone-200 text-sm text-stone-400">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading categories...
+                  </div>
+                ) : categories.length === 0 ? (
+                  <div className="px-4 py-3 bg-rose-50 border border-rose-200 text-sm text-rose-700">
+                    No categories found. Create one in Manage Categories first.
+                  </div>
+                ) : (
+                  <StyledSelect value={productData.category} onChange={handleCategoryChange} placeholder="Select category">
+                    {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                  </StyledSelect>
+                )}
+                {selectedCategory?.customFields?.length > 0 && (
+                  <p className="text-[10px] text-stone-400 mt-1.5">
+                    {selectedCategory.customFields.length} category-specific field(s) will appear below.
+                  </p>
+                )}
+              </Field>
+
+              <Field label="Product ID" htmlFor="id" hint="Auto-generated if empty">
+                <StyledInput id="id" name="id" value={productData.id} onChange={handleInputChange} placeholder="e.g. WAT025" />
+              </Field>
+            </div>
+          </FormSection>
+
+          {/* ============ SECTION 2: PRICING ============ */}
+          <FormSection icon={DollarSign} title="Pricing & Inventory" description="Set price, discount, and stock">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              <Field label="Base Price (৳)" htmlFor="price" required>
+                <StyledInput id="price" name="price" type="number" step="0.01" min="0" value={productData.price} onChange={handleInputChange} placeholder="22.99" required />
+              </Field>
+              <Field label="Discount (%)" htmlFor="discount">
+                <StyledInput id="discount" name="discount" type="number" step="0.01" min="0" max="100" value={productData.discount} onChange={handleInputChange} placeholder="15" />
+              </Field>
+              <Field label="Final Price (৳)" htmlFor="finalPrice" hint="Auto-calculated">
+                <StyledInput id="finalPrice" name="finalPrice" type="number" value={productData.finalPrice} readOnly className="bg-stone-100 cursor-not-allowed" placeholder="0.00" />
+              </Field>
+              <Field label="Stock" htmlFor="stock" required>
+                <StyledInput id="stock" name="stock" type="number" min="0" value={productData.stock} onChange={handleInputChange} placeholder="145" required />
+              </Field>
+            </div>
+          </FormSection>
+
+          {/* ============ SECTION 3: VISUALS ============ */}
+          <FormSection icon={Palette} title="Visuals & Attributes" description="Images, color, description">
+            <div className="space-y-5">
+              <Field label="Product Images" hint="Max 5 · PNG/JPG/GIF up to 10MB">
+                <div className="border-2 border-dashed border-stone-300 p-6 text-center bg-stone-50/50 hover:border-amber-400 transition-colors">
+                  <div className="space-y-3">
+                    <div className="flex justify-center">
+                      <div className="h-12 w-12 flex items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600">
+                        <Upload className="h-5 w-5" />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-center text-sm text-stone-600">
+                      <label htmlFor="image-upload" className="cursor-pointer font-semibold text-amber-700 hover:text-amber-900 uppercase tracking-wider text-xs">
+                        <span>Upload files</span>
+                        <input id="image-upload" type="file" className="sr-only" accept="image/*" multiple onChange={handleImageUpload} />
+                      </label>
+                      <span className="px-2 text-stone-400">or drag and drop</span>
+                    </div>
+                  </div>
+
+                  {imagePreviews.length > 0 && (
+                    <div className="mt-5 pt-5 border-t border-stone-200">
+                      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        {imagePreviews.map((img, i) => (
+                          <div key={img.id} className="relative group">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={img.preview} alt={`Preview ${i + 1}`} className="h-24 w-full object-cover border border-stone-200" />
+                            <button type="button" onClick={() => removeImage(i)} className="absolute -top-2 -right-2 h-6 w-6 bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100">
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                            <span className="absolute bottom-0 left-0 right-0 bg-stone-900/80 text-white text-[9px] uppercase tracking-wider py-0.5 text-center">
+                              {i === 0 ? "Primary" : `Image ${i + 1}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Field>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <Field label="Color">
+                  <StyledSelect value={productData.color} onChange={(e) => setProductData((p) => ({ ...p, color: e.target.value }))} placeholder="Select color">
+                    {COLORS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </StyledSelect>
+                </Field>
+                <Field label="Rating">
+                  <StyledSelect value={productData.rating.toString()} onChange={(e) => setProductData((p) => ({ ...p, rating: parseFloat(e.target.value) }))}>
+                    <option value="0">No rating</option>
+                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} Star{n > 1 ? "s" : ""}</option>)}
+                  </StyledSelect>
+                </Field>
+              </div>
+
+              <Field label="Description" htmlFor="description" required>
+                <StyledTextarea id="description" name="description" value={productData.description} onChange={handleInputChange} placeholder="Brief description of the product..." rows={4} required />
+              </Field>
+            </div>
+          </FormSection>
+
+          {/* ============ SECTION 4: FEATURES & TAGS ============ */}
+          <FormSection icon={Tag} title="Features & Tags" description="Highlight features and improve discoverability">
+            <div className="space-y-5">
+              <Field label="Features">
+                <div className="flex gap-2 mb-3">
+                  <StyledInput value={newFeature} onChange={(e) => setNewFeature(e.target.value)} placeholder="Add feature (e.g. Waterproof)" onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addFeature())} />
+                  <button type="button" onClick={addFeature} className="px-4 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.15em] hover:bg-amber-500 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap">
+                    <Plus className="h-3.5 w-3.5" /> Add
+                  </button>
+                </div>
+                {productData.features.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {productData.features.map((f, i) => <TagChip key={i} label={f} onRemove={() => removeFeature(i)} variant="amber" />)}
+                  </div>
+                ) : <p className="text-xs text-stone-400 italic">No features added.</p>}
+              </Field>
+
+              <Field label="Tags" hint="Used for search & filtering">
+                <div className="flex gap-2 mb-3">
+                  <StyledInput value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="Add tag (e.g. summer, best-seller)" onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addTag())} />
+                  <button type="button" onClick={addTag} className="px-4 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.15em] hover:bg-amber-500 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap">
+                    <Plus className="h-3.5 w-3.5" /> Add
+                  </button>
+                </div>
+                {productData.tags.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {productData.tags.map((t, i) => <TagChip key={i} label={t} onRemove={() => removeTag(i)} />)}
+                  </div>
+                ) : <p className="text-xs text-stone-400 italic">No tags added.</p>}
+              </Field>
+            </div>
+          </FormSection>
+
+          {/* ============ SECTION 5: CATEGORY-SPECIFIC (DYNAMIC) ============ */}
+          <FormSection
+            icon={Layers}
+            title="Category-Specific Details"
+            description={selectedCategory ? `Fields defined for "${selectedCategory.name}"` : "Select a category first"}
+          >
+            {!selectedCategory ? (
+              <p className="text-sm text-stone-500 italic">Select a category above to see its specific fields.</p>
+            ) : !selectedCategory.customFields || selectedCategory.customFields.length === 0 ? (
+              <p className="text-sm text-stone-500 italic">
+                No custom fields defined for "{selectedCategory.name}". Add some in Manage Categories to extend this form.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {selectedCategory.customFields.map((field) => (
+                  <DynamicField
+                    key={field.id || field.name}
+                    field={field}
+                    value={customFieldValues[field.name]}
+                    onChange={handleCustomFieldChange}
+                  />
+                ))}
+              </div>
+            )}
+          </FormSection>
+
+          {/* ============ SECTION 6: SHIPPING ============ */}
+          <FormSection icon={Truck} title="Shipping Information" description="Delivery charges in Taka (৳)">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <Field label="Inside Dhaka (৳)" htmlFor="insideDhaka">
+                <StyledInput id="insideDhaka" name="insideDhaka" type="number" min="0" value={productData.shipping.insideDhaka} onChange={handleShippingChange} placeholder="e.g. 60" />
+              </Field>
+              <Field label="Outside Dhaka (৳)" htmlFor="outsideDhaka">
+                <StyledInput id="outsideDhaka" name="outsideDhaka" type="number" min="0" value={productData.shipping.outsideDhaka} onChange={handleShippingChange} placeholder="e.g. 120" />
+              </Field>
+            </div>
+          </FormSection>
+
+          {/* ============ SUBMIT ============ */}
+          <div className="flex justify-end items-center gap-3 pt-2">
+            <button type="button" onClick={() => router.back()} className="px-6 py-3.5 bg-white border border-stone-300 text-stone-700 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-stone-100">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || isUploadingImages || showSuccess || categoriesLoading}
+              className="group inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-stone-900 disabled:bg-stone-300 disabled:text-stone-500 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? (
+                isUploadingImages ? (
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Uploading Images...</>
+                ) : (
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Adding Product...</>
+                )
+              ) : showSuccess ? (
+                <><Check className="h-4 w-4" /> Added</>
+              ) : (
+                <>Add Product <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></>
+              )}
+            </button>
+          </div>
+        </form>
       </div>
-    </>
+    </div>
   );
 }

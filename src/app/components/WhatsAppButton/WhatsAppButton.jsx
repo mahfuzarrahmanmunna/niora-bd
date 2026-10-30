@@ -4,7 +4,7 @@ import React from "react";
 const WhatsAppButton = () => {
   // Your phone number without the '+' sign, spaces, or dashes
   // Original: +880 1763-297720 -> Formatted: 8801763297720
-  const phoneNumber = "8801518997176";
+  const phoneNumber = "8801314181695";
 
   // Optional: Default message when the user clicks the link
   const message = "Hello! I have a question about your products.";

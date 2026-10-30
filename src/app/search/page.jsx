@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { fbq } from "@/lib/fpixel";
+import { buildProductSlug } from "@/lib/slug";
 
 // Wrap the component in Suspense to fix the useSearchParams warning
 function SearchResultsWrapper() {
@@ -279,7 +280,7 @@ function SearchResults() {
 
             return (
               <Link
-                href={`/product/${product._id}`}
+                href={`/product/${buildProductSlug(product)}`}
                 key={product._id}
                 className="group"
               >

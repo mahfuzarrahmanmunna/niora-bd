@@ -112,7 +112,7 @@ export async function POST(request) {
       orderItems.push({
         productId: product._id ? product._id.toString() : product.id,
         name: product.name,
-        price: itemPrice * 3,
+        price: itemPrice,
         quantity: item.quantity,
         imageUrl: product.imageUrl,
       });
