@@ -1,13 +1,13 @@
 // src/app/LayoutContent.js
 "use client";
 import { Suspense } from "react";
-import BottomNavbar from "@/app/components/BottomNavbar/BottomNavbar";
-import SearchBar from "@/app/components/SearchBar/page";
-import TopNavbar from "@/app/components/TopNavbar/TopNavbar";
+// import BottomNavbar from "@/app/components/BottomNavbar/BottomNavbar";
+// import SearchBar from "@/app/components/SearchBar/page";
+import TopNavbar from "../app/components/TopNavbar/TopNavbar";
 import { usePathname } from "next/navigation";
-import WhatsAppButton from "@/app/components/WhatsAppButton/WhatsAppButton";
-import CartDrawer from "@/app/components/CartDrawer/CartDrawer";
-import Footer from "@/app/components/Footer/Footer";
+import WhatsAppButton from "../app/components/WhatsAppButton/WhatsAppButton";
+import CartDrawer from "../app/components/CartDrawer/CartDrawer";
+import Footer from "../app/components/Footer/Footer";
 // import BottomNavbar from "./components/BottomNavbar/BottomNavbar";
 // import SearchBar from "./components/SearchBar/page";
 // import TopNavbar from "./components/TopNavbar/TopNavbar";

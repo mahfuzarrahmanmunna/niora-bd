@@ -1,5 +1,5 @@
 "use client";
-import { CartProvider } from "@/app/context/CartContext";
+import { CartProvider } from "../app/context/CartContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SessionProvider } from "next-auth/react";
 import { useState } from "react";

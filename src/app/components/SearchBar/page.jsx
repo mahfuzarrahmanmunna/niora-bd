@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { FaSearch, FaTimes, FaSpinner } from "react-icons/fa";
 import Image from "next/image";
 import Link from "next/link";
-import { useProductCatalog } from "@/app/hooks/useProductCatalog";
-import { buildProductSlug } from "@/lib/slug";
+import { useProductCatalog } from "../../hooks/useProductCatalog";
+import { buildProductSlug } from "../../../lib/slug";
 
 const SearchBar = ({
   placeholder = "Search products...",

@@ -20,7 +20,7 @@ import {
   FaArrowLeft,
   FaPhoneAlt,
 } from "react-icons/fa";
-import { useCart } from "@/app/context/CartContext";
+import { useCart } from "../../context/CartContext";
 import SearchBar from "../SearchBar/page";
 
 const TopNavbar = () => {

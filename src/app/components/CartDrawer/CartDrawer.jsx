@@ -14,7 +14,7 @@ import {
   Lock,
   ChevronRight,
 } from "lucide-react";
-import { useCart } from "@/app/context/CartContext";
+import { useCart } from "../../context/CartContext";
 import { useRouter } from "next/navigation";
 
 const FREE_SHIPPING_THRESHOLD = 2000; // ৳2,000
