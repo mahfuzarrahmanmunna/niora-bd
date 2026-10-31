@@ -34,6 +34,7 @@ const NAV_ITEMS = [
   { name: "Dashboard",      href: "/dashboard",                 icon: LayoutDashboard },
   { name: "Products",        href: "/dashboard/manage-products", icon: Package },
   { name: "Add Product",     href: "/dashboard/add-product",    icon: PlusCircle },
+  { name: "Manage Categories",     href: "/dashboard/manage-categories",    icon: PlusCircle },
   { name: "Automations",     href: "/dashboard/manage-automation", icon: Zap },
   { name: "Manage Orders",   href: "/dashboard/manage-order",   icon: ShoppingBag },
   { name: "My Orders",       href: "/manage-my-order",          icon: ClipboardList },

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -16,100 +16,111 @@ import {
   Check,
   ChevronRight,
   Plus,
+  Camera,
+  Image as ImageIcon,
+  Star,
 } from "lucide-react";
 
 // ============ HELPERS ============
 const cn = (...classes) => classes.filter(Boolean).join(" ");
 
-// ============ STATIC REFERENCE DATA (no fetch needed) ============
-const BRANDS = ["SunGuard", "Nike", "Adidas", "Zara", "H&M", "Cotton On"];
-const MATERIALS = ["Cotton", "Polyester", "Wool", "Silk", "Denim", "Leather", "Nylon", "Rayon"];
-const COLORS = ["Red", "Blue", "Green", "Yellow", "Black", "White", "Pink", "Purple", "Orange", "Brown", "Gray", "Multi-color"];
-const CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
-const SHOE_SIZES = Array.from({ length: 30 }, (_, i) => i + 5);
+// ============ INITIAL BRANDS (seeded + persisted to localStorage) ============
+const SEED_BRANDS = ["SunGuard", "Nike", "Adidas", "Zara", "H&M", "Cotton On", "MR Imperial"];
+const BRANDS_STORAGE_KEY = "mrimperial_brands";
 
-// ============ SECTION WRAPPER ============
-const FormSection = ({ icon: Icon, title, description, children }) => (
-  <section className="bg-white border border-stone-200 overflow-hidden">
-    <header className="flex items-center gap-3 px-6 py-4 border-b border-stone-200 bg-stone-50/50">
-      <div className="flex h-9 w-9 items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600 flex-shrink-0">
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3 className="text-sm font-bold uppercase tracking-[0.15em] text-stone-900">{title}</h3>
-        {description && <p className="text-[11px] text-stone-500 mt-0.5">{description}</p>}
-      </div>
-    </header>
-    <div className="p-6">{children}</div>
-  </section>
+function loadBrands() {
+  if (typeof window === "undefined") return SEED_BRANDS;
+  try {
+    const stored = localStorage.getItem(BRANDS_STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return SEED_BRANDS;
+}
+
+function saveBrands(brands) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(BRANDS_STORAGE_KEY, JSON.stringify(brands));
+  } catch {}
+}
+
+// ============ STATIC REFERENCE DATA ============
+const COLORS = ["Red", "Blue", "Green", "Yellow", "Black", "White", "Pink", "Purple", "Orange", "Brown", "Gray", "Multi-color"];
+
+// ============ STYLED INPUTS (mobile-optimized: 44px+ tap targets, 16px font to prevent iOS zoom) ============
+const inputCls =
+  "w-full px-4 py-3.5 bg-stone-50 border border-stone-200 rounded-none focus:outline-none focus:bg-white focus:border-amber-500 text-base md:text-sm transition-all placeholder-stone-400";
+
+const StyledInput = (props) => <input {...props} className={cn(inputCls, props.className)} />;
+const StyledTextarea = (props) => <textarea {...props} className={cn(inputCls, "resize-none", props.className)} />;
+const StyledSelect = ({ children, ...props }) => (
+  <select {...props} className={cn(inputCls, "appearance-none cursor-pointer pr-10")}>
+    {props.placeholder && <option value="">{props.placeholder}</option>}
+    {children}
+  </select>
 );
 
 // ============ FIELD WRAPPER ============
 const Field = ({ label, htmlFor, required, hint, error, children }) => (
   <div className="space-y-2">
-    <div className="flex items-baseline justify-between">
-      <label htmlFor={htmlFor} className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 font-medium">
+    <div className="flex items-baseline justify-between gap-2">
+      <label htmlFor={htmlFor} className="block text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-stone-500 font-medium">
         {label}
         {required && <span className="text-amber-600 ml-1">*</span>}
       </label>
-      {hint && <span className="text-[10px] text-stone-400">{hint}</span>}
+      {hint && <span className="text-[10px] text-stone-400 text-right">{hint}</span>}
     </div>
     {children}
     {error && <p className="text-xs text-rose-600 flex items-center gap-1.5"><X className="h-3 w-3" />{error}</p>}
   </div>
 );
 
-// ============ STYLED INPUTS ============
-const inputCls = (error) =>
-  cn(
-    "w-full px-4 py-3 bg-stone-50 border rounded-none focus:outline-none focus:bg-white text-sm transition-all placeholder-stone-400",
-    error ? "border-rose-400 focus:border-rose-500" : "border-stone-200 focus:border-amber-500"
-  );
-
-const StyledInput = (props) => <input {...props} className={cn(inputCls(props.error), props.className)} />;
-const StyledTextarea = (props) => (
-  <textarea {...props} className={cn(inputCls(false), "resize-none", props.className)} />
-);
-const StyledSelect = ({ children, ...props }) => (
-  <select {...props} className={cn(inputCls(false), "appearance-none cursor-pointer")}>
-    {props.placeholder && <option value="">{props.placeholder}</option>}
-    {children}
-  </select>
+// ============ SECTION WRAPPER ============
+const FormSection = ({ icon: Icon, title, description, children, id }) => (
+  <section id={id} className="bg-white border border-stone-200 overflow-hidden scroll-mt-20">
+    <header className="flex items-center gap-3 px-4 md:px-6 py-4 border-b border-stone-200 bg-stone-50/50">
+      <div className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600 flex-shrink-0">
+        <Icon className="h-4 w-4 md:h-5 md:w-5" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="text-xs md:text-sm font-bold uppercase tracking-[0.15em] text-stone-900">{title}</h3>
+        {description && <p className="text-[10px] md:text-[11px] text-stone-500 mt-0.5 truncate md:whitespace-normal">{description}</p>}
+      </div>
+    </header>
+    <div className="p-4 md:p-6">{children}</div>
+  </section>
 );
 
 // ============ TAG CHIP ============
 const TagChip = ({ label, onRemove, variant = "default" }) => (
   <span className={cn(
-    "inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border",
+    "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs md:text-[11px] font-medium border",
     variant === "default" ? "bg-stone-100 text-stone-700 border-stone-200" : "bg-amber-500/10 text-amber-700 border-amber-500/30"
   )}>
     {label}
-    <button type="button" onClick={onRemove} className="text-stone-400 hover:text-rose-500">
-      <X className="h-3 w-3" />
+    <button
+      type="button"
+      onClick={onRemove}
+      className="text-stone-400 hover:text-rose-500 transition-colors p-0.5 -mr-1"
+      aria-label={`Remove ${label}`}
+    >
+      <X className="h-3.5 w-3.5" />
     </button>
   </span>
 );
 
-const SizePill = ({ size, active, onClick }) => (
-  <button type="button" onClick={onClick} className={cn(
-    "h-10 px-3 text-xs font-semibold uppercase tracking-wider border transition-all",
-    active ? "bg-amber-500 text-stone-900 border-amber-400" : "bg-stone-50 text-stone-600 border-stone-200 hover:border-amber-400 hover:text-amber-700"
-  )}>
-    {size}
-  </button>
-);
-
-// ============ DYNAMIC FIELD (renders from category.customFields) ============
+// ============ DYNAMIC FIELD ============
 const DynamicField = ({ field, value, onChange }) => {
   const requiredMark = field.required ? <span className="text-amber-600 ml-1">*</span> : null;
   const unitSuffix = field.unit ? <span className="text-[10px] text-stone-400 ml-1">({field.unit})</span> : null;
-
   const labelEl = (
-    <label className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 font-medium">
+    <label className="block text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-stone-500 font-medium">
       {field.label}{requiredMark}{unitSuffix}
     </label>
   );
-
   const wrap = (control) => (
     <div className="space-y-2">
       {labelEl}
@@ -126,19 +137,12 @@ const DynamicField = ({ field, value, onChange }) => {
         </StyledSelect>
       );
     case "textarea":
-      return wrap(
-        <StyledTextarea value={value || ""} onChange={(e) => onChange(field.name, e.target.value)} placeholder={field.placeholder} rows={3} />
-      );
+      return wrap(<StyledTextarea value={value || ""} onChange={(e) => onChange(field.name, e.target.value)} placeholder={field.placeholder} rows={3} />);
     case "boolean":
       return (
         <div className="space-y-2">
-          <label className="flex items-center gap-2 cursor-pointer text-sm text-stone-700">
-            <input
-              type="checkbox"
-              checked={Boolean(value)}
-              onChange={(e) => onChange(field.name, e.target.checked)}
-              className="h-4 w-4 text-amber-600 border-stone-300 rounded focus:ring-amber-500"
-            />
+          <label className="flex items-center gap-2.5 cursor-pointer text-sm text-stone-700 py-2">
+            <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(field.name, e.target.checked)} className="h-5 w-5 text-amber-600 border-stone-300 rounded focus:ring-amber-500" />
             {field.label}{requiredMark}
           </label>
           {field.helpText && <p className="text-[10px] text-stone-400">{field.helpText}</p>}
@@ -147,50 +151,268 @@ const DynamicField = ({ field, value, onChange }) => {
     case "color":
       return wrap(
         <div className="flex items-center gap-2">
-          <input
-            type="color"
-            value={value || "#000000"}
-            onChange={(e) => onChange(field.name, e.target.value)}
-            className="h-10 w-16 border border-stone-200 rounded-none cursor-pointer"
-          />
-          <input
-            type="text"
-            value={value || ""}
-            onChange={(e) => onChange(field.name, e.target.value)}
-            placeholder={field.placeholder || "#RRGGBB"}
-            className={inputCls(false) + " flex-1"}
-          />
+          <input type="color" value={value || "#000000"} onChange={(e) => onChange(field.name, e.target.value)} className="h-12 w-16 border border-stone-200 rounded-none cursor-pointer" />
+          <input type="text" value={value || ""} onChange={(e) => onChange(field.name, e.target.value)} placeholder={field.placeholder || "#RRGGBB"} className={cn(inputCls, "flex-1")} />
         </div>
       );
     case "number":
       return wrap(
         <div className="flex items-stretch">
-          <StyledInput
+          <input
             type="number"
+            inputMode="decimal"
             value={value ?? ""}
             onChange={(e) => onChange(field.name, e.target.value === "" ? "" : parseFloat(e.target.value))}
             placeholder={field.placeholder}
             step="any"
+            className={cn(inputCls, "flex-1")}
           />
-          {field.unit && (
-            <span className="inline-flex items-center px-3 bg-stone-100 border border-l-0 border-stone-200 text-xs text-stone-600">
-              {field.unit}
-            </span>
-          )}
+          {field.unit && <span className="inline-flex items-center px-3 bg-stone-100 border border-l-0 border-stone-200 text-xs text-stone-600">{field.unit}</span>}
         </div>
       );
     case "text":
     default:
-      return wrap(
-        <StyledInput
-          type="text"
-          value={value || ""}
-          onChange={(e) => onChange(field.name, e.target.value)}
-          placeholder={field.placeholder}
-        />
-      );
+      return wrap(<input type="text" value={value || ""} onChange={(e) => onChange(field.name, e.target.value)} placeholder={field.placeholder} className={inputCls} />);
   }
 };
+
+// ============ BRAND SELECTOR WITH ADD-NEW ============
+function BrandSelector({ brands, value, onChange, onAddNew }) {
+  const [showInput, setShowInput] = useState(false);
+  const [newBrand, setNewBrand] = useState("");
+  const inputRef = useRef(null);
+
+  const handleAdd = () => {
+    const trimmed = newBrand.trim();
+    if (!trimmed) {
+      toast.error("Brand name cannot be empty");
+      return;
+    }
+    if (brands.some((b) => b.toLowerCase() === trimmed.toLowerCase())) {
+      toast.error(`Brand "${trimmed}" already exists`);
+      onChange(trimmed);
+      setShowInput(false);
+      setNewBrand("");
+      return;
+    }
+    onAddNew(trimmed);
+    onChange(trimmed);
+    setNewBrand("");
+    setShowInput(false);
+    toast.success(`Brand "${trimmed}" added`);
+  };
+
+  useEffect(() => {
+    if (showInput && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [showInput]);
+
+  if (showInput) {
+    return (
+      <div className="space-y-2">
+        <div className="flex gap-2">
+          <input
+            ref={inputRef}
+            type="text"
+            value={newBrand}
+            onChange={(e) => setNewBrand(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") { e.preventDefault(); handleAdd(); }
+              if (e.key === "Escape") { setShowInput(false); setNewBrand(""); }
+            }}
+            placeholder="Enter new brand name"
+            className={cn(inputCls, "flex-1")}
+          />
+          <button
+            type="button"
+            onClick={handleAdd}
+            className="px-4 py-3.5 bg-amber-500 text-stone-900 text-xs font-semibold uppercase tracking-[0.15em] hover:bg-amber-400 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Check className="h-4 w-4" />
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => { setShowInput(false); setNewBrand(""); }}
+            className="px-4 py-3.5 border border-stone-300 text-stone-600 hover:bg-stone-100 transition-colors flex items-center"
+            aria-label="Cancel add brand"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={() => { setShowInput(false); setNewBrand(""); }}
+          className="text-[11px] uppercase tracking-wider text-stone-500 hover:text-stone-700"
+        >
+          ← Back to list
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-2">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(inputCls, "appearance-none cursor-pointer pr-10 flex-1")}
+      >
+        <option value="">Select brand</option>
+        {brands.map((b) => <option key={b} value={b}>{b}</option>)}
+      </select>
+      <button
+        type="button"
+        onClick={() => setShowInput(true)}
+        className="px-4 py-3.5 bg-stone-900 text-white hover:bg-amber-500 hover:text-stone-900 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+        aria-label="Add new brand"
+      >
+        <Plus className="h-4 w-4" />
+        <span className="text-xs font-semibold uppercase tracking-[0.15em] hidden sm:inline">New</span>
+      </button>
+    </div>
+  );
+}
+
+// ============ MOBILE IMAGE UPLOAD ============
+function ImageUploader({ previews, onUpload, onRemove, onReorder }) {
+  const inputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
+  const handleFiles = (files, fromCamera = false) => {
+    if (!files || files.length === 0) return;
+    if (previews.length + files.length > 5) {
+      toast.error(`Maximum 5 images. You have ${previews.length} already.`);
+      return;
+    }
+    onUpload(Array.from(files), fromCamera);
+    if (inputRef.current) inputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Upload area */}
+      {previews.length < 5 && (
+        <div className="border-2 border-dashed border-stone-300 bg-stone-50/50 hover:border-amber-400 transition-colors">
+          {/* Desktop: drag-and-drop style */}
+          <div className="hidden md:block p-6 text-center">
+            <div className="flex justify-center mb-3">
+              <div className="h-12 w-12 flex items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600">
+                <Upload className="h-5 w-5" />
+              </div>
+            </div>
+            <label className="cursor-pointer">
+              <span className="font-semibold text-amber-700 hover:text-amber-900 uppercase tracking-wider text-xs">Click to upload</span>
+              <span className="text-stone-400"> or drag and drop</span>
+              <input
+                ref={inputRef}
+                type="file"
+                className="sr-only"
+                accept="image/*"
+                multiple
+                onChange={(e) => handleFiles(e.target.files)}
+              />
+            </label>
+            <p className="text-[10px] text-stone-400 mt-1">PNG, JPG, GIF up to 10MB</p>
+          </div>
+
+          {/* Mobile: big tappable buttons */}
+          <div className="md:hidden grid grid-cols-2 divide-x divide-stone-200">
+            <label className="flex flex-col items-center justify-center py-6 px-2 cursor-pointer active:bg-amber-50 transition-colors">
+              <div className="h-10 w-10 flex items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600 mb-2">
+                <ImageIcon className="h-5 w-5" />
+              </div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">Gallery</span>
+              <span className="text-[10px] text-stone-400 mt-0.5">Select multiple</span>
+              <input
+                ref={inputRef}
+                type="file"
+                className="sr-only"
+                accept="image/*"
+                multiple
+                onChange={(e) => handleFiles(e.target.files)}
+              />
+            </label>
+            <label className="flex flex-col items-center justify-center py-6 px-2 cursor-pointer active:bg-amber-50 transition-colors">
+              <div className="h-10 w-10 flex items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600 mb-2">
+                <Camera className="h-5 w-5" />
+              </div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">Camera</span>
+              <span className="text-[10px] text-stone-400 mt-0.5">Take a photo</span>
+              <input
+                ref={cameraInputRef}
+                type="file"
+                className="sr-only"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => handleFiles(e.target.files, true)}
+              />
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Previews: horizontal scroll on mobile, grid on desktop */}
+      {previews.length > 0 && (
+        <div className="md:grid md:grid-cols-5 md:gap-3">
+          {/* Mobile: horizontal scroll strip */}
+          <div className="md:hidden -mx-4 px-4 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory">
+            {previews.map((img, i) => (
+              <div key={img.id} className="relative flex-shrink-0 w-28 h-28 snap-start">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.preview} alt={`Preview ${i + 1}`} className="h-full w-full object-cover border border-stone-200" />
+                {/* Always-visible remove button on mobile */}
+                <button
+                  type="button"
+                  onClick={() => onRemove(i)}
+                  className="absolute top-1 right-1 h-7 w-7 bg-rose-500 text-white flex items-center justify-center shadow-md"
+                  aria-label={`Remove image ${i + 1}`}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <span className="absolute bottom-0 left-0 right-0 bg-stone-900/80 text-white text-[9px] uppercase tracking-wider py-0.5 text-center">
+                  {i === 0 ? "Primary" : `#${i + 1}`}
+                </span>
+              </div>
+            ))}
+            {/* Slot counter at end */}
+            <div className="flex-shrink-0 w-28 h-28 border-2 border-dashed border-stone-200 flex flex-col items-center justify-center text-center px-2">
+              <span className="text-xs font-semibold text-stone-500 tabular-nums">{previews.length}/5</span>
+              <span className="text-[9px] uppercase tracking-wider text-stone-400 mt-1">images</span>
+            </div>
+          </div>
+
+          {/* Desktop: grid */}
+          {previews.map((img, i) => (
+            <div key={`desktop-${img.id}`} className="hidden md:block relative group">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.preview} alt={`Preview ${i + 1}`} className="h-24 w-full object-cover border border-stone-200" />
+              <button
+                type="button"
+                onClick={() => onRemove(i)}
+                className="absolute -top-2 -right-2 h-6 w-6 bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label={`Remove image ${i + 1}`}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+              <span className="absolute bottom-0 left-0 right-0 bg-stone-900/80 text-white text-[9px] uppercase tracking-wider py-0.5 text-center">
+                {i === 0 ? "Primary" : `Image ${i + 1}`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Helper text */}
+      <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-stone-400">
+        <span>{previews.length} of 5 images selected</span>
+        {previews.length > 0 && <span className="text-amber-700">First image = primary</span>}
+      </div>
+    </div>
+  );
+}
 
 // ============ MAIN COMPONENT ============
 export default function AddProduct() {
@@ -208,41 +430,44 @@ export default function AddProduct() {
     description: "",
     rating: 0,
     stock: "",
-    expirationDate: "",
     features: [],
     tags: [],
     shipping: { insideDhaka: "", outsideDhaka: "" },
   });
 
-  // Categories fetched from API (lightweight: just name + id + customFields)
+  const [brands, setBrands] = useState(SEED_BRANDS);
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-
-  // Dynamic custom-field values keyed by field.name
   const [customFieldValues, setCustomFieldValues] = useState({});
 
-  // Tag input states
   const [newFeature, setNewFeature] = useState("");
   const [newTag, setNewTag] = useState("");
 
-  // Image upload state
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
-  // -------- FETCH CATEGORIES (lightweight, runs once on mount) --------
+  // -------- Load brands from localStorage on mount --------
+  useEffect(() => {
+    setBrands(loadBrands());
+  }, []);
+
+  // -------- Persist brands whenever they change --------
+  useEffect(() => {
+    saveBrands(brands);
+  }, [brands]);
+
+  // -------- Fetch categories --------
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        // lite=1 skips the product-count aggregation → fast even with 10k products
         const res = await fetch("/api/categories?lite=1");
         const data = await res.json();
         if (!cancelled && data.success) {
           setCategories(data.data);
-          // Auto-select first category if none selected
           if (data.data.length > 0 && !productData.category) {
             setProductData((prev) => ({ ...prev, category: data.data[0].name }));
           }
@@ -258,7 +483,6 @@ export default function AddProduct() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // -------- Derived: the currently-selected category object --------
   const selectedCategory = useMemo(
     () => categories.find((c) => c.name === productData.category) || null,
     [categories, productData.category]
@@ -268,7 +492,6 @@ export default function AddProduct() {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setProductData((prev) => ({ ...prev, [name]: value }));
-
     if (name === "price" || name === "discount") {
       const price = name === "price" ? parseFloat(value) || 0 : parseFloat(productData.price) || 0;
       const discount = name === "discount" ? parseFloat(value) || 0 : parseFloat(productData.discount) || 0;
@@ -278,9 +501,7 @@ export default function AddProduct() {
   };
 
   const handleCategoryChange = (e) => {
-    const name = e.target.value;
-    setProductData((prev) => ({ ...prev, category: name }));
-    // Reset custom field values when category changes
+    setProductData((prev) => ({ ...prev, category: e.target.value }));
     setCustomFieldValues({});
   };
 
@@ -293,13 +514,16 @@ export default function AddProduct() {
     setProductData((prev) => ({ ...prev, shipping: { ...prev.shipping, [name]: value } }));
   };
 
-  const handleImageUpload = (e) => {
-    const files = Array.from(e.target.files);
-    if (files.length === 0) return;
-    if (imageFiles.length + files.length > 5) {
-      toast.error("You can upload a maximum of 5 images");
-      return;
-    }
+  const handleBrandChange = (value) => {
+    setProductData((prev) => ({ ...prev, brand: value }));
+  };
+
+  const handleAddBrand = (newBrand) => {
+    setBrands((prev) => [...prev, newBrand]);
+  };
+
+  // -------- Image upload --------
+  const handleImageUpload = (files, fromCamera = false) => {
     setImageFiles((prev) => [...prev, ...files]);
     files.forEach((file) => {
       const reader = new FileReader();
@@ -308,7 +532,7 @@ export default function AddProduct() {
       };
       reader.readAsDataURL(file);
     });
-    e.target.value = "";
+    if (fromCamera) toast.success("Photo captured");
   };
 
   const removeImage = (index) => {
@@ -332,10 +556,9 @@ export default function AddProduct() {
   };
   const removeTag = (i) => setProductData((prev) => ({ ...prev, tags: prev.tags.filter((_, x) => x !== i) }));
 
-  // -------- Image upload to ImgBB --------
   const uploadImagesToImgBB = async (files) => {
     const apiKey = "f2f3f75de26957d089ecdb402788644c";
-    const results = await Promise.all(
+    return await Promise.all(
       files.map(async (file) => {
         const formData = new FormData();
         formData.append("key", apiKey);
@@ -351,16 +574,13 @@ export default function AddProduct() {
         return json.data.url;
       })
     );
-    return results;
   };
 
-  // -------- Submit --------
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     setIsSubmitting(true);
 
     try {
-      // Validate required custom fields
       if (selectedCategory?.customFields) {
         for (const f of selectedCategory.customFields) {
           if (f.required && (customFieldValues[f.name] === undefined || customFieldValues[f.name] === "")) {
@@ -406,7 +626,6 @@ export default function AddProduct() {
           insideDhaka: parseFloat(productData.shipping.insideDhaka) || 0,
           outsideDhaka: parseFloat(productData.shipping.outsideDhaka) || 0,
         },
-        // Category-specific dynamic field values
         customAttributes: customFieldValues,
       };
 
@@ -434,10 +653,10 @@ export default function AddProduct() {
 
   // ============ RENDER ============
   return (
-    <div className="min-h-screen bg-stone-50">
-      <div className="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-stone-50 ">
+      <div className="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8 md:py-8">
         {/* ====== HEADER ====== */}
-        <div className="mb-8">
+        <div className="mb-6 md:mb-8">
           <button
             onClick={() => router.back()}
             className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] text-stone-500 hover:text-amber-700 mb-4"
@@ -446,19 +665,18 @@ export default function AddProduct() {
             Back
           </button>
           <div className="flex items-center gap-4 mb-2">
-            <div className="flex h-12 w-12 items-center justify-center bg-stone-900 text-amber-400 border border-stone-800">
+            <div className="flex h-12 w-12 items-center justify-center bg-stone-900 text-amber-400 border border-stone-800 flex-shrink-0">
               <Package className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-[0.3em] text-amber-700 mb-1 font-medium">Inventory Management</p>
-              <h1 className="text-3xl font-bold uppercase tracking-[0.1em] text-stone-900">
-                Add New Product<span className="text-amber-500">.</span>
+              <h1 className="text-2xl md:text-3xl font-bold uppercase tracking-[0.1em] text-stone-900 truncate">
+                Add Product<span className="text-amber-500">.</span>
               </h1>
             </div>
           </div>
           <p className="text-sm text-stone-500 max-w-2xl">
-            Fields marked with <span className="text-amber-600">*</span> are required.
-            Category-specific fields appear automatically based on the selected category.
+            Fields with <span className="text-amber-600">*</span> are required. Category-specific fields appear automatically.
           </p>
         </div>
 
@@ -469,29 +687,32 @@ export default function AddProduct() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4 md:space-y-6" id="product-form">
           {/* ============ SECTION 1: BASIC INFO ============ */}
-          <FormSection icon={Package} title="Basic Information" description="Core product details">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <FormSection id="basic" icon={Package} title="Basic Information" description="Core product details">
+            <div className="space-y-4 md:grid md:grid-cols-2 md:gap-5 md:space-y-0">
               <Field label="Product Name" htmlFor="name" required>
                 <StyledInput id="name" name="name" value={productData.name} onChange={handleInputChange} placeholder="e.g. Heritage Automatic 42mm" required />
               </Field>
 
-              <Field label="Brand" htmlFor="brand">
-                <StyledSelect value={productData.brand} onChange={handleInputChange} name="brand" placeholder="Select brand">
-                  {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
-                </StyledSelect>
+              <Field label="Brand" htmlFor="brand" hint="Tap + to add new">
+                <BrandSelector
+                  brands={brands}
+                  value={productData.brand}
+                  onChange={handleBrandChange}
+                  onAddNew={handleAddBrand}
+                />
               </Field>
 
               <Field label="Category" htmlFor="category" required>
                 {categoriesLoading ? (
-                  <div className="flex items-center gap-2 px-4 py-3 bg-stone-50 border border-stone-200 text-sm text-stone-400">
+                  <div className="flex items-center gap-2 px-4 py-3.5 bg-stone-50 border border-stone-200 text-sm text-stone-400">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Loading categories...
                   </div>
                 ) : categories.length === 0 ? (
-                  <div className="px-4 py-3 bg-rose-50 border border-rose-200 text-sm text-rose-700">
-                    No categories found. Create one in Manage Categories first.
+                  <div className="px-4 py-3.5 bg-rose-50 border border-rose-200 text-sm text-rose-700">
+                    No categories found. Create one in Manage Categories.
                   </div>
                 ) : (
                   <StyledSelect value={productData.category} onChange={handleCategoryChange} placeholder="Select category">
@@ -500,77 +721,90 @@ export default function AddProduct() {
                 )}
                 {selectedCategory?.customFields?.length > 0 && (
                   <p className="text-[10px] text-stone-400 mt-1.5">
-                    {selectedCategory.customFields.length} category-specific field(s) will appear below.
+                    {selectedCategory.customFields.length} category-specific field(s) below.
                   </p>
                 )}
               </Field>
 
-              <Field label="Product ID" htmlFor="id" hint="Auto-generated if empty">
+              <Field label="Product ID" htmlFor="id" hint="Auto if empty">
                 <StyledInput id="id" name="id" value={productData.id} onChange={handleInputChange} placeholder="e.g. WAT025" />
               </Field>
             </div>
           </FormSection>
 
           {/* ============ SECTION 2: PRICING ============ */}
-          <FormSection icon={DollarSign} title="Pricing & Inventory" description="Set price, discount, and stock">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <FormSection id="pricing" icon={DollarSign} title="Pricing & Inventory" description="Price, discount, stock">
+            <div className="space-y-4 md:grid md:grid-cols-2 md:lg:grid-cols-4 md:gap-5 md:space-y-0">
               <Field label="Base Price (৳)" htmlFor="price" required>
-                <StyledInput id="price" name="price" type="number" step="0.01" min="0" value={productData.price} onChange={handleInputChange} placeholder="22.99" required />
+                <input
+                  id="price"
+                  name="price"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  value={productData.price}
+                  onChange={handleInputChange}
+                  placeholder="0.00"
+                  required
+                  className={inputCls}
+                />
               </Field>
               <Field label="Discount (%)" htmlFor="discount">
-                <StyledInput id="discount" name="discount" type="number" step="0.01" min="0" max="100" value={productData.discount} onChange={handleInputChange} placeholder="15" />
+                <input
+                  id="discount"
+                  name="discount"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  value={productData.discount}
+                  onChange={handleInputChange}
+                  placeholder="0"
+                  className={inputCls}
+                />
               </Field>
-              <Field label="Final Price (৳)" htmlFor="finalPrice" hint="Auto-calculated">
-                <StyledInput id="finalPrice" name="finalPrice" type="number" value={productData.finalPrice} readOnly className="bg-stone-100 cursor-not-allowed" placeholder="0.00" />
+              <Field label="Final Price (৳)" htmlFor="finalPrice" hint="Auto">
+                <input
+                  id="finalPrice"
+                  name="finalPrice"
+                  type="text"
+                  value={productData.finalPrice}
+                  readOnly
+                  placeholder="0.00"
+                  className={cn(inputCls, "bg-stone-100 cursor-not-allowed")}
+                />
               </Field>
               <Field label="Stock" htmlFor="stock" required>
-                <StyledInput id="stock" name="stock" type="number" min="0" value={productData.stock} onChange={handleInputChange} placeholder="145" required />
+                <input
+                  id="stock"
+                  name="stock"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  value={productData.stock}
+                  onChange={handleInputChange}
+                  placeholder="0"
+                  required
+                  className={inputCls}
+                />
               </Field>
             </div>
           </FormSection>
 
           {/* ============ SECTION 3: VISUALS ============ */}
-          <FormSection icon={Palette} title="Visuals & Attributes" description="Images, color, description">
+          <FormSection id="visuals" icon={Palette} title="Images & Details" description="Upload photos and set attributes">
             <div className="space-y-5">
-              <Field label="Product Images" hint="Max 5 · PNG/JPG/GIF up to 10MB">
-                <div className="border-2 border-dashed border-stone-300 p-6 text-center bg-stone-50/50 hover:border-amber-400 transition-colors">
-                  <div className="space-y-3">
-                    <div className="flex justify-center">
-                      <div className="h-12 w-12 flex items-center justify-center bg-amber-500/10 border border-amber-500/30 text-amber-600">
-                        <Upload className="h-5 w-5" />
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-center text-sm text-stone-600">
-                      <label htmlFor="image-upload" className="cursor-pointer font-semibold text-amber-700 hover:text-amber-900 uppercase tracking-wider text-xs">
-                        <span>Upload files</span>
-                        <input id="image-upload" type="file" className="sr-only" accept="image/*" multiple onChange={handleImageUpload} />
-                      </label>
-                      <span className="px-2 text-stone-400">or drag and drop</span>
-                    </div>
-                  </div>
-
-                  {imagePreviews.length > 0 && (
-                    <div className="mt-5 pt-5 border-t border-stone-200">
-                      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                        {imagePreviews.map((img, i) => (
-                          <div key={img.id} className="relative group">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={img.preview} alt={`Preview ${i + 1}`} className="h-24 w-full object-cover border border-stone-200" />
-                            <button type="button" onClick={() => removeImage(i)} className="absolute -top-2 -right-2 h-6 w-6 bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100">
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="absolute bottom-0 left-0 right-0 bg-stone-900/80 text-white text-[9px] uppercase tracking-wider py-0.5 text-center">
-                              {i === 0 ? "Primary" : `Image ${i + 1}`}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+              <Field label="Product Images" hint={`${imagePreviews.length}/5 selected`}>
+                <ImageUploader
+                  previews={imagePreviews}
+                  onUpload={handleImageUpload}
+                  onRemove={removeImage}
+                />
               </Field>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-4 md:grid md:grid-cols-2 md:gap-5 md:space-y-0">
                 <Field label="Color">
                   <StyledSelect value={productData.color} onChange={(e) => setProductData((p) => ({ ...p, color: e.target.value }))} placeholder="Select color">
                     {COLORS.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -579,7 +813,9 @@ export default function AddProduct() {
                 <Field label="Rating">
                   <StyledSelect value={productData.rating.toString()} onChange={(e) => setProductData((p) => ({ ...p, rating: parseFloat(e.target.value) }))}>
                     <option value="0">No rating</option>
-                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} Star{n > 1 ? "s" : ""}</option>)}
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>{n} Star{n > 1 ? "s" : ""}</option>
+                    ))}
                   </StyledSelect>
                 </Field>
               </div>
@@ -591,13 +827,23 @@ export default function AddProduct() {
           </FormSection>
 
           {/* ============ SECTION 4: FEATURES & TAGS ============ */}
-          <FormSection icon={Tag} title="Features & Tags" description="Highlight features and improve discoverability">
+          <FormSection id="tags" icon={Tag} title="Features & Tags" description="Highlights and discoverability">
             <div className="space-y-5">
               <Field label="Features">
                 <div className="flex gap-2 mb-3">
-                  <StyledInput value={newFeature} onChange={(e) => setNewFeature(e.target.value)} placeholder="Add feature (e.g. Waterproof)" onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addFeature())} />
-                  <button type="button" onClick={addFeature} className="px-4 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.15em] hover:bg-amber-500 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap">
-                    <Plus className="h-3.5 w-3.5" /> Add
+                  <StyledInput
+                    value={newFeature}
+                    onChange={(e) => setNewFeature(e.target.value)}
+                    placeholder="Add feature (e.g. Waterproof)"
+                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addFeature())}
+                  />
+                  <button
+                    type="button"
+                    onClick={addFeature}
+                    className="px-4 py-3.5 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.15em] hover:bg-amber-500 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Add</span>
                   </button>
                 </div>
                 {productData.features.length > 0 ? (
@@ -607,11 +853,21 @@ export default function AddProduct() {
                 ) : <p className="text-xs text-stone-400 italic">No features added.</p>}
               </Field>
 
-              <Field label="Tags" hint="Used for search & filtering">
+              <Field label="Tags" hint="Search & filtering">
                 <div className="flex gap-2 mb-3">
-                  <StyledInput value={newTag} onChange={(e) => setNewTag(e.target.value)} placeholder="Add tag (e.g. summer, best-seller)" onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addTag())} />
-                  <button type="button" onClick={addTag} className="px-4 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.15em] hover:bg-amber-500 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap">
-                    <Plus className="h-3.5 w-3.5" /> Add
+                  <StyledInput
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    placeholder="Add tag (e.g. summer, best-seller)"
+                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addTag())}
+                  />
+                  <button
+                    type="button"
+                    onClick={addTag}
+                    className="px-4 py-3.5 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.15em] hover:bg-amber-500 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Add</span>
                   </button>
                 </div>
                 {productData.tags.length > 0 ? (
@@ -623,20 +879,21 @@ export default function AddProduct() {
             </div>
           </FormSection>
 
-          {/* ============ SECTION 5: CATEGORY-SPECIFIC (DYNAMIC) ============ */}
+          {/* ============ SECTION 5: CATEGORY-SPECIFIC ============ */}
           <FormSection
+            id="custom"
             icon={Layers}
-            title="Category-Specific Details"
-            description={selectedCategory ? `Fields defined for "${selectedCategory.name}"` : "Select a category first"}
+            title="Category Details"
+            description={selectedCategory ? `Fields for "${selectedCategory.name}"` : "Select a category first"}
           >
             {!selectedCategory ? (
               <p className="text-sm text-stone-500 italic">Select a category above to see its specific fields.</p>
             ) : !selectedCategory.customFields || selectedCategory.customFields.length === 0 ? (
               <p className="text-sm text-stone-500 italic">
-                No custom fields defined for "{selectedCategory.name}". Add some in Manage Categories to extend this form.
+                No custom fields for "{selectedCategory.name}". Add some in Manage Categories.
               </p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-4 md:grid md:grid-cols-2 md:gap-5 md:space-y-0">
                 {selectedCategory.customFields.map((field) => (
                   <DynamicField
                     key={field.id || field.name}
@@ -650,19 +907,39 @@ export default function AddProduct() {
           </FormSection>
 
           {/* ============ SECTION 6: SHIPPING ============ */}
-          <FormSection icon={Truck} title="Shipping Information" description="Delivery charges in Taka (৳)">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <FormSection id="shipping" icon={Truck} title="Shipping" description="Delivery charges (৳)">
+            <div className="space-y-4 md:grid md:grid-cols-2 md:gap-5 md:space-y-0">
               <Field label="Inside Dhaka (৳)" htmlFor="insideDhaka">
-                <StyledInput id="insideDhaka" name="insideDhaka" type="number" min="0" value={productData.shipping.insideDhaka} onChange={handleShippingChange} placeholder="e.g. 60" />
+                <input
+                  id="insideDhaka"
+                  name="insideDhaka"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  value={productData.shipping.insideDhaka}
+                  onChange={handleShippingChange}
+                  placeholder="60"
+                  className={inputCls}
+                />
               </Field>
               <Field label="Outside Dhaka (৳)" htmlFor="outsideDhaka">
-                <StyledInput id="outsideDhaka" name="outsideDhaka" type="number" min="0" value={productData.shipping.outsideDhaka} onChange={handleShippingChange} placeholder="e.g. 120" />
+                <input
+                  id="outsideDhaka"
+                  name="outsideDhaka"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  value={productData.shipping.outsideDhaka}
+                  onChange={handleShippingChange}
+                  placeholder="120"
+                  className={inputCls}
+                />
               </Field>
             </div>
           </FormSection>
 
-          {/* ============ SUBMIT ============ */}
-          <div className="flex justify-end items-center gap-3 pt-2">
+          {/* ===== DESKTOP SUBMIT (hidden on mobile) ===== */}
+          <div className="hidden md:flex justify-end items-center gap-3 pt-2">
             <button type="button" onClick={() => router.back()} className="px-6 py-3.5 bg-white border border-stone-300 text-stone-700 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-stone-100">
               Cancel
             </button>
@@ -673,9 +950,9 @@ export default function AddProduct() {
             >
               {isSubmitting ? (
                 isUploadingImages ? (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Uploading Images...</>
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Uploading...</>
                 ) : (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Adding Product...</>
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</>
                 )
               ) : showSuccess ? (
                 <><Check className="h-4 w-4" /> Added</>
@@ -685,6 +962,43 @@ export default function AddProduct() {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* ===== MOBILE STICKY SUBMIT BAR ===== */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0c0904] border-t border-amber-900/40">
+        <div
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            background: "radial-gradient(circle at 50% 0%, rgba(217, 168, 79, 0.15), transparent 70%)",
+          }}
+        />
+        <div className="relative z-10 px-4 py-3 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="flex items-center justify-center gap-1.5 py-3 px-4 border border-amber-700/40 text-amber-100 text-[11px] font-semibold uppercase tracking-[0.15em]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="submit"
+            form="product-form"
+            disabled={isSubmitting || isUploadingImages || showSuccess || categoriesLoading}
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-amber-500 text-stone-900 text-[11px] font-semibold uppercase tracking-[0.15em] disabled:bg-stone-700 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+          >
+            {isSubmitting ? (
+              isUploadingImages ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Uploading...</>
+              ) : (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</>
+              )
+            ) : showSuccess ? (
+              <><Check className="h-4 w-4" /> Added</>
+            ) : (
+              <>Add Product <ChevronRight className="h-4 w-4" /></>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

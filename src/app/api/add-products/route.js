@@ -4,9 +4,7 @@ import { dbConnect } from "@/lib/dbConnect";
 import { buildProductSlug } from "@/lib/slug";
 
 // ============================================================
-// ImgBB upload helper — kept for backwards compat.
-// The new AddProduct frontend uploads directly from the browser,
-// so this is only used if base64 images are sent (legacy clients).
+// ImgBB upload helper (unchanged)
 // ============================================================
 async function uploadImagesToImgBB(images) {
   const apiKey = "f2f3f75de26957d089ecdb402788644c";
@@ -29,9 +27,7 @@ async function uploadImagesToImgBB(images) {
 }
 
 // ============================================================
-// Sanitize customAttributes — only allow primitive values + arrays
-// of strings. Prevents nested objects or malicious payloads from
-// being stored.
+// Sanitize customAttributes (unchanged)
 // ============================================================
 function sanitizeCustomAttributes(raw) {
   if (raw === undefined || raw === null) return {};
@@ -45,9 +41,36 @@ function sanitizeCustomAttributes(raw) {
     } else if (Array.isArray(value) && value.every((v) => typeof v === "string")) {
       cleaned[key] = value;
     }
-    // Skip objects, functions, undefined, etc.
   }
   return cleaned;
+}
+
+// ============================================================
+// NEW: Auto-save brand to the brands collection if it doesn't exist.
+// Non-blocking — if this fails, the product is still saved.
+// ============================================================
+async function ensureBrandExists(brandName) {
+  if (!brandName || typeof brandName !== "string") return;
+  const trimmed = brandName.trim();
+  if (!trimmed) return;
+
+  try {
+    const brandsCol = await dbConnect("brands");
+    // Case-insensitive duplicate check
+    const existing = await brandsCol.findOne({
+      name: { $regex: `^${trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
+    });
+    if (!existing) {
+      await brandsCol.insertOne({
+        name: trimmed,
+        slug: trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+        createdAt: new Date(),
+      });
+    }
+  } catch (err) {
+    // Log but don't fail the product creation
+    console.error("Error saving brand:", err);
+  }
 }
 
 // ============================================================
@@ -82,10 +105,7 @@ export async function POST(request) {
       productData.id = `${prefix}${random}`;
     }
 
-    // -------- Handle images --------
-    // The new AddProduct frontend uploads to ImgBB directly and sends
-    // URLs in `images`. Legacy clients might send base64 strings.
-    // We detect and handle both.
+    // -------- Handle images (unchanged) --------
     let imageUrls = [];
 
     if (Array.isArray(productData.images) && productData.images.length > 0) {
@@ -97,7 +117,6 @@ export async function POST(request) {
       );
 
       if (base64Images.length > 0) {
-        // Legacy path: upload base64 to ImgBB
         try {
           const uploaded = await uploadImagesToImgBB(base64Images);
           imageUrls = [...urlImages, ...uploaded];
@@ -109,60 +128,47 @@ export async function POST(request) {
           );
         }
       } else {
-        // New path: all images are already URLs
         imageUrls = urlImages;
       }
     }
 
-    // -------- Build the final document --------
+    // -------- Build the final document (unchanged) --------
     const now = new Date();
     const processedData = {
-      // Identity
       id: productData.id,
       slug: buildProductSlug(productData),
       name: String(productData.name).trim(),
       brand: String(productData.brand).trim(),
       category: String(productData.category).trim(),
-
-      // Pricing
       price: parseFloat(productData.price) || 0,
       discount: parseFloat(productData.discount) || 0,
       finalPrice: parseFloat(productData.finalPrice) || parseFloat(productData.price) || 0,
-
-      // Inventory
       stock: parseInt(productData.stock) || 0,
       rating: parseFloat(productData.rating) || 0,
-
-      // Visuals & attributes
       imageUrls,
-      images: imageUrls, // alias for code that reads `product.images`
-      imageUrl: imageUrls[0] || "", // single-image fallback for legacy readers
+      images: imageUrls,
+      imageUrl: imageUrls[0] || "",
       color: productData.color || "",
       description: productData.description || "",
-
-      // Arrays
       features: Array.isArray(productData.features) ? productData.features : [],
       tags: Array.isArray(productData.tags) ? productData.tags : [],
       sizes: Array.isArray(productData.sizes) ? productData.sizes : [],
-
-      // Shipping
       shipping: {
         insideDhaka: parseFloat(productData.shipping?.insideDhaka) || 0,
         outsideDhaka: parseFloat(productData.shipping?.outsideDhaka) || 0,
       },
-
-      // Category-specific dynamic field values
-      // (defined per-category in the categories collection's customFields)
       customAttributes: sanitizeCustomAttributes(productData.customAttributes),
-
-      // Timestamps
       createdAt: now,
       updatedAt: now,
     };
 
-    // -------- Insert --------
+    // -------- Insert product --------
     const collection = await dbConnect("products");
     const result = await collection.insertOne(processedData);
+
+    // -------- NEW: Auto-save brand if it's new --------
+    // Fire-and-forget — don't block the response on this.
+    ensureBrandExists(processedData.brand);
 
     return NextResponse.json(
       {

@@ -6,8 +6,6 @@ import { buildProductSlug } from "@/lib/slug";
 
 // ============================================================
 // ImgBB upload helper — only used for legacy base64 images.
-// The new ManageProducts frontend uploads directly from the
-// browser and sends URLs in `imageUrls`, so this is rarely hit.
 // ============================================================
 async function uploadImagesToImgBB(base64Images) {
   const apiKey = "f2f3f75de26957d089ecdb402788644c";
@@ -46,6 +44,36 @@ function sanitizeCustomAttributes(raw) {
     }
   }
   return cleaned;
+}
+
+// ============================================================
+// NEW: Auto-save brand to the brands collection if it doesn't exist.
+// Non-blocking — if this fails, the product update still succeeds.
+// Mirrors the same helper in /api/add-products/route.js
+// ============================================================
+async function ensureBrandExists(brandName) {
+  if (!brandName || typeof brandName !== "string") return;
+  const trimmed = brandName.trim();
+  if (!trimmed) return;
+
+  try {
+    const brandsCol = await dbConnect("brands");
+    // Escape regex special chars in the brand name for safe case-insensitive match
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const existing = await brandsCol.findOne({
+      name: { $regex: `^${escaped}$`, $options: "i" },
+    });
+    if (!existing) {
+      await brandsCol.insertOne({
+        name: trimmed,
+        slug: trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+        createdAt: new Date(),
+      });
+    }
+  } catch (err) {
+    // Log but don't fail the product update
+    console.error("Error saving brand:", err);
+  }
 }
 
 // ============================================================
@@ -137,18 +165,13 @@ export async function PUT(request, { params }) {
     }
 
     // -------- Handle images --------
-    // The new frontend sends `imageUrls` (already-uploaded URLs).
-    // Legacy clients might send `images` with base64 strings or URLs mixed.
-    // We normalize everything to `imageUrls` (array of URL strings).
     let finalImageUrls = existingProduct.imageUrls || existingProduct.images || [];
 
     if (Array.isArray(body.imageUrls)) {
-      // New path: frontend already uploaded and sent URLs
       finalImageUrls = body.imageUrls.filter(
         (url) => typeof url === "string" && /^https?:\/\//.test(url)
       );
     } else if (Array.isArray(body.images) && body.images.length > 0) {
-      // Legacy / mixed path: separate URLs from base64
       const urlImages = body.images.filter(
         (img) => typeof img === "string" && /^https?:\/\//.test(img)
       );
@@ -173,7 +196,6 @@ export async function PUT(request, { params }) {
     }
 
     // -------- Build the $set object explicitly --------
-    // Only include fields that are present in the body — supports partial updates.
     const update = {
       updatedAt: new Date(),
     };
@@ -207,20 +229,20 @@ export async function PUT(request, { params }) {
       };
     }
 
-    // Images (always update if any image handling happened)
+    // Images
     if (Array.isArray(body.imageUrls) || Array.isArray(body.images)) {
       update.imageUrls = finalImageUrls;
-      update.images = finalImageUrls; // alias
-      update.imageUrl = finalImageUrls[0] || ""; // single-image fallback
+      update.images = finalImageUrls;
+      update.imageUrl = finalImageUrls[0] || "";
     }
 
-    // customAttributes (dynamic category-specific fields)
+    // customAttributes
     const sanitizedAttrs = sanitizeCustomAttributes(body.customAttributes);
     if (sanitizedAttrs !== undefined) {
       update.customAttributes = sanitizedAttrs;
     }
 
-    // Slug — rebuild from merged data so it stays in sync
+    // Slug — rebuild from merged data
     update.slug = buildProductSlug({ ...existingProduct, ...update });
 
     // -------- Perform the update --------
@@ -235,6 +257,12 @@ export async function PUT(request, { params }) {
         { success: false, message: "Product not found" },
         { status: 404 }
       );
+    }
+
+    // -------- NEW: Auto-save brand if it's new --------
+    // Fire-and-forget — don't block the response on this.
+    if (update.brand) {
+      ensureBrandExists(update.brand);
     }
 
     return NextResponse.json(
