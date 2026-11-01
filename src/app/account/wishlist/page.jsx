@@ -3,8 +3,6 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { fbq } from "@/lib/fpixel";
-
 const WishlistPage = () => {
   const [message, setMessage] = useState({ type: "", text: "" });
 

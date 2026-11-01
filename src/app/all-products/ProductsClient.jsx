@@ -4,7 +4,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   ShoppingCart,
   ChevronLeft,
@@ -291,8 +290,6 @@ const MobileFilterDrawer = ({ open, onClose, filters, onChange, onClear, uniqueC
 // ============ MAIN CLIENT COMPONENT ============
 export default function ProductsClient({ initialProducts, initialCategories, initialPagination }) {
   const { addToCart } = useCart();
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const animLibs = useAnimationLibs();
 
   // ---- State (initialized from SSG props — NO fetch needed for page 1) ----
@@ -304,13 +301,18 @@ export default function ProductsClient({ initialProducts, initialCategories, ini
 
   const [sortBy, setSortBy] = useState("default");
   const [filterPrice, setFilterPrice] = useState({ min: 0, max: 1000000 });
-  const [filterCategory, setFilterCategory] = useState(searchParams.get("category") || "all");
+  const [filterCategory, setFilterCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const uniqueCategories = useMemo(() => initialCategories, [initialCategories]);
+
+  useEffect(() => {
+    const category = new URLSearchParams(window.location.search).get("category");
+    if (category) setFilterCategory(category);
+  }, []);
 
   // ---- Fetch products when paginating (page 2+) ----
   // Page 1 uses SSG data — no fetch needed. Pages 2+ fetch from API.

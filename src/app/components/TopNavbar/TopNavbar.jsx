@@ -21,7 +21,7 @@ import {
   FaPhoneAlt,
 } from "react-icons/fa";
 import { useCart } from "../../context/CartContext";
-import SearchBar from "../SearchBar/page";
+import SearchBar from "../SearchBar/SearchBar";
 
 const TopNavbar = () => {
   const { data: session, status } = useSession();
