@@ -5,31 +5,18 @@
 
 import { dbConnect } from "@/lib/dbConnect";
 import { buildProductSlug } from "@/lib/slug";
+import { pageMeta } from "@/lib/site";
 import ProductsClient from "./ProductsClient";
 
 // ============ ISR: revalidate every hour ============
 export const revalidate = 3600;
 
 // ============ SEO metadata ============
-export async function generateMetadata() {
-  return {
-    title: "All Products · MR Imperial",
-    description:
-      "Discover our complete range of premium products — curated for the season, crafted to last.",
-    openGraph: {
-      title: "All Products · MR Imperial",
-      description:
-        "Discover our complete range of premium products — curated for the season, crafted to last.",
-      images: [{ url: "/og-default.jpg", width: 1200, height: 630 }],
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "All Products · MR Imperial",
-      description: "Discover our complete range of premium products.",
-    },
-  };
-}
+export const metadata = pageMeta({
+  title: "All Products: Online Shopping in Bangladesh",
+  description: "Browse everything at MR Imperial: watches, gadgets, home and kitchen items, winter essentials and more, with prices and cash on delivery in Bangladesh.",
+  path: "/all-products",
+});
 
 // ============ Fetch initial products + categories from MongoDB ============
 async function getInitialData() {
@@ -46,7 +33,7 @@ async function getInitialData() {
           projection: {
             name: 1, brand: 1, category: 1, price: 1, finalPrice: 1,
             discount: 1, rating: 1, stock: 1, imageUrls: 1, images: 1,
-            imageUrl: 1, slug: 1, id: 1, createdAt: 1,
+            imageUrl: 1, slug: 1, id: 1, createdAt: 1, shipping: 1,
           },
         }
       )

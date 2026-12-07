@@ -103,7 +103,7 @@ const ProductDetails = ({ product }) => {
         {/* Product Information */}
         <div className="space-y-6">
           <div>
-            <p className="text-sm text-gray-500 uppercase tracking-wide">
+            <p className="text-sm text-gray-500 tracking-wide">
               {product.brand}
             </p>
             <h1 className="text-3xl font-bold text-gray-900 mt-1">

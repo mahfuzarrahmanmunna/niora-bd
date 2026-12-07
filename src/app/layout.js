@@ -1,9 +1,12 @@
 // src/app/layout.js
-import { Geist, Geist_Mono } from "next/font/google";
+import { Figtree, Geist, Geist_Mono, Hind_Siliguri, Marcellus } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import Providers from "../provider/Provider";
 import LayoutContent from "../provider/LayoutContent";
+import JsonLd from "./components/JsonLd/JsonLd";
+import { WHATSAPP_NUMBER } from "@/lib/contact";
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 // import Providers from "@/provider/Provider";
 // import LayoutContent from "@/provider/LayoutContent";
 
@@ -17,43 +20,72 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
+
+const marcellus = Marcellus({
+  variable: "--font-marcellus",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+const bengali = Hind_Siliguri({
+  variable: "--font-bengali",
+  subsets: ["bengali"],
+  weight: ["400", "500", "600"],
+  preload: false,
+});
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "mrimperial - Premium Fashion & Cosmetics",
-    template: "%s | mrimperial",
+    default: "MR Imperial | Online Shopping in Bangladesh",
+    template: "%s | MR Imperial",
   },
-  description:
-    "Shop the latest trends in fashion, cosmetics, and accessories at mrimperial. Discover top brands like Nike, Zara, and more with exclusive deals and fast delivery.",
-  keywords: [
-    "mrimperial",
-    "Online Shopping",
-    "Fashion",
-    "Cosmetics",
-    "Nike",
-    "Zara",
-    "Accessories",
-    "Makeup",
-    "Skincare",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { title: SITE_NAME, description: SITE_DESCRIPTION, type: "website", locale: "en_BD", siteName: SITE_NAME, images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  // From Google Search Console; optional.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
+};
+
+export const viewport = { themeColor: "#14120d" };
+
+// Tells Google who the shop is, and which names people may search it by.
+const organization = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "OnlineStore",
+      "@id": `${SITE_URL}/#store`,
+      name: SITE_NAME,
+      alternateName: ["MR Imperial BD", "MrImperial", "Mr. Imperial", "MR Imperial Bangladesh", "Imperial BD", "মিস্টার ইম্পেরিয়াল"],
+      url: SITE_URL,
+      logo: `${SITE_URL}/brand/icon-512.png`,
+      image: `${SITE_URL}${OG_IMAGE.url}`,
+      description: SITE_DESCRIPTION,
+      sameAs: ["https://www.facebook.com/mrimperialbd"],
+      address: { "@type": "PostalAddress", addressLocality: "Dhaka", addressCountry: "BD" },
+      areaServed: { "@type": "Country", name: "Bangladesh" },
+      contactPoint: {
+        "@type": "ContactPoint",
+        telephone: `+${WHATSAPP_NUMBER}`,
+        contactType: "customer service",
+        areaServed: "BD",
+        availableLanguage: ["Bengali", "English"],
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      alternateName: ["MR Imperial BD", "mrimperialbd.com"],
+      publisher: { "@id": `${SITE_URL}/#store` },
+      inLanguage: ["en", "bn"],
+    },
   ],
-  authors: [{ name: "mrimperial" }],
-  openGraph: {
-    title: "mrimperial",
-    description:
-      "Shop the latest trends in fashion, cosmetics, and accessories at mrimperial.",
-    type: "website",
-    locale: "en_US",
-    siteName: "mrimperial",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "mrimperial",
-    description:
-      "Shop the latest trends in fashion, cosmetics, and accessories at mrimperial.",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
 };
 
 export default function RootLayout({ children }) {
@@ -77,7 +109,7 @@ export default function RootLayout({ children }) {
       </head>
 
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-100 text-gray-900 min-h-screen`}
+        className={`${geistSans.variable} ${geistMono.variable} ${figtree.variable} ${marcellus.variable} ${bengali.variable} antialiased bg-gray-100 text-gray-900 min-h-screen`}
       >
         {/* Google Tag Manager (noscript) */}
         <noscript>
@@ -89,6 +121,7 @@ export default function RootLayout({ children }) {
           />
         </noscript>
 
+        <JsonLd data={organization} />
         <Providers>
           <LayoutContent>{children}</LayoutContent>
         </Providers>

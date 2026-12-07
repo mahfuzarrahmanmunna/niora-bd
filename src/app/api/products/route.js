@@ -53,6 +53,9 @@ export async function GET(request) {
             imageUrls: 1,
             imageUrl: 1,
             id: 1,
+            slug: 1,
+            stock: 1,
+            shipping: 1,
           }
         : undefined;
 

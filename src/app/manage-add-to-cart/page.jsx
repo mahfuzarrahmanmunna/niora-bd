@@ -334,6 +334,7 @@ const CartPage = () => {
         totalPrice: parseFloat(grandTotal),
         shippingCost: calculateShippingCost(),
         shippingLocation: shippingLocation,
+        fromCart: true,
         createdAt: new Date().toISOString(),
       };
 

@@ -97,6 +97,7 @@ const CartDrawer = () => {
       totalPrice: grandTotal,
       shippingCost,
       shippingLocation,
+      fromCart: true,
       createdAt: new Date().toISOString(),
     };
 
@@ -124,8 +125,8 @@ const CartDrawer = () => {
       {/* ===== Drawer ===== */}
       <aside
         ref={drawerRef}
-        className={`fixed right-0 top-0 z-[90] flex h-full w-full max-w-md transform flex-col bg-[#0c0904] shadow-2xl transition-transform duration-400 ease-out ${
-          isCartOpen ? "translate-x-0" : "translate-x-full"
+        className={`fixed right-0 top-0 z-[90] flex h-full w-full max-w-md transform flex-col bg-[#14120d] transition-transform duration-400 ease-out ${
+          isCartOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"
         }`}
         role="dialog"
         aria-modal="true"
@@ -147,7 +148,7 @@ const CartDrawer = () => {
               <ShoppingBag className="h-4 w-4 text-amber-400" />
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-[0.3em] text-amber-300/60">
+              <p className="text-xs tracking-wide text-amber-300/60">
                 Your Cart
               </p>
               <h2 className="text-base font-semibold text-white">
@@ -168,7 +169,7 @@ const CartDrawer = () => {
         {cart.length > 0 && (
           <div className="relative z-10 border-b border-amber-900/20 px-6 py-4">
             {remainingForFreeShipping > 0 ? (
-              <p className="text-[11px] text-amber-100/70 mb-2">
+              <p className="text-[13px] text-amber-100/70 mb-2">
                 Add{" "}
                 <span className="font-semibold text-amber-300">
                   ৳{formatPrice(remainingForFreeShipping)}
@@ -177,9 +178,9 @@ const CartDrawer = () => {
                 <span className="font-semibold text-amber-300">free shipping</span>
               </p>
             ) : (
-              <p className="text-[11px] text-amber-300 mb-2 flex items-center gap-2">
+              <p className="text-[13px] text-amber-300 mb-2 flex items-center gap-2">
                 <Truck className="h-3.5 w-3.5" />
-                <span className="font-semibold uppercase tracking-wider">
+                <span className="font-semibold tracking-wider">
                   You've unlocked free shipping!
                 </span>
               </p>
@@ -213,7 +214,7 @@ const CartDrawer = () => {
                   closeCart();
                   router.push("/all-products");
                 }}
-                className="group inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-stone-900 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-400 transition-colors"
+                className="group inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-stone-900 text-xs font-semibold tracking-wide hover:bg-amber-400 transition-colors"
               >
                 Start Shopping
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -250,7 +251,7 @@ const CartDrawer = () => {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         {item.brand && (
-                          <p className="text-[9px] uppercase tracking-[0.2em] text-amber-400/70 mb-0.5 truncate">
+                          <p className="text-xs tracking-wide text-amber-400/70 mb-0.5 truncate">
                             {item.brand}
                           </p>
                         )}
@@ -300,7 +301,7 @@ const CartDrawer = () => {
                           ৳{formatPrice(item.price * item.quantity)}
                         </p>
                         {item.quantity > 1 && (
-                          <p className="text-[10px] text-amber-100/40 tabular-nums">
+                          <p className="text-xs text-amber-100/40 tabular-nums">
                             ৳{formatPrice(item.price)} each
                           </p>
                         )}
@@ -314,7 +315,7 @@ const CartDrawer = () => {
               <div className="px-6 py-4">
                 <button
                   onClick={clearCart}
-                  className="text-[10px] uppercase tracking-[0.2em] text-amber-100/40 hover:text-rose-400 transition-colors"
+                  className="text-xs tracking-wide text-amber-100/40 hover:text-rose-400 transition-colors"
                 >
                   Clear all items
                 </button>
@@ -325,18 +326,18 @@ const CartDrawer = () => {
 
         {/* ===== Sticky Footer (only when items exist) ===== */}
         {cart.length > 0 && (
-          <div className="relative z-10 border-t border-amber-900/30 bg-[#080603]">
+          <div className="relative z-10 border-t border-amber-900/30 bg-[#0d0b08]">
             {/* Trust badges */}
             <div className="flex items-center justify-around px-6 py-3 border-b border-amber-900/20">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-amber-100/50">
+              <div className="flex items-center gap-1.5 text-xs tracking-wider text-amber-100/50">
                 <Shield className="h-3 w-3 text-amber-500/70" />
                 Secure
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-amber-100/50">
+              <div className="flex items-center gap-1.5 text-xs tracking-wider text-amber-100/50">
                 <Lock className="h-3 w-3 text-amber-500/70" />
                 Encrypted
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-amber-100/50">
+              <div className="flex items-center gap-1.5 text-xs tracking-wider text-amber-100/50">
                 <Truck className="h-3 w-3 text-amber-500/70" />
                 Fast Delivery
               </div>
@@ -344,7 +345,7 @@ const CartDrawer = () => {
 
             {/* Delivery area selector */}
             <div className="px-6 py-3 border-b border-amber-900/20 space-y-2">
-              <p className="text-[10px] uppercase tracking-[0.25em] text-amber-100/60">
+              <p className="text-xs tracking-wide text-amber-100/60">
                 Delivery Area
               </p>
               <div className="flex gap-4">
@@ -385,14 +386,14 @@ const CartDrawer = () => {
                 <span className="text-amber-100/70">Shipping</span>
                 <span className="text-amber-300 font-medium tabular-nums text-xs">
                   {shippingCost === 0 ? (
-                    <span className="uppercase tracking-wider">Free</span>
+                    <span className="tracking-wider">Free</span>
                   ) : (
                     `৳${formatPrice(shippingCost)}`
                   )}
                 </span>
               </div>
               <div className="flex justify-between items-baseline pt-3 border-t border-amber-900/30">
-                <span className="text-[11px] uppercase tracking-[0.2em] font-semibold text-amber-100">
+                <span className="text-[13px] tracking-wide font-semibold text-amber-100">
                   Total
                 </span>
                 <span className="text-2xl font-semibold text-amber-50 tabular-nums">
@@ -405,7 +406,7 @@ const CartDrawer = () => {
             <div className="px-6 pb-6 space-y-2">
               <button
                 onClick={handleCheckout}
-                className="group w-full inline-flex items-center justify-center gap-3 px-6 py-4 bg-amber-500 text-stone-900 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-400 transition-colors"
+                className="group w-full inline-flex items-center justify-center gap-3 px-6 py-4 bg-amber-500 text-stone-900 text-xs font-semibold tracking-wide hover:bg-amber-400 transition-colors"
               >
                 <Lock className="h-4 w-4" />
                 Secure Checkout
@@ -413,14 +414,14 @@ const CartDrawer = () => {
               </button>
               <button
                 onClick={handleViewFullCart}
-                className="group w-full inline-flex items-center justify-center gap-2 px-6 py-3 border border-amber-700/40 text-amber-100 text-[11px] font-semibold uppercase tracking-[0.2em] hover:border-amber-400 hover:text-amber-300 transition-colors"
+                className="group w-full inline-flex items-center justify-center gap-2 px-6 py-3 border border-amber-700/40 text-amber-100 text-[13px] font-semibold tracking-wide hover:border-amber-400 hover:text-amber-300 transition-colors"
               >
                 View Full Cart
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={closeCart}
-                className="w-full text-center text-[10px] uppercase tracking-[0.2em] text-amber-100/40 hover:text-amber-100/70 transition-colors pt-2"
+                className="w-full text-center text-xs tracking-wide text-amber-100/40 hover:text-amber-100/70 transition-colors pt-2"
               >
                 Continue Shopping
               </button>

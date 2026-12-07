@@ -1,4 +1,5 @@
 import { dbConnect } from "@/lib/dbConnect"
+import { isAdminEmail } from "@/lib/adminAccount"
 import bcrypt from "bcryptjs"
 import { NextResponse } from "next/server"
 
@@ -18,7 +19,7 @@ export async function POST(request) {
         const collection = await dbConnect("users")
 
         // Check if user already exists
-        const existingUser = await collection.findOne({ email })
+        const existingUser = isAdminEmail(email) || (await collection.findOne({ email }))
 
         if (existingUser) {
             return NextResponse.json(

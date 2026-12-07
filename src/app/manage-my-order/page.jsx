@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { getMyOrderIds } from "@/lib/myOrders";
 import {
   Package,
   Eye,
@@ -26,6 +27,7 @@ const formatPrice = (val) =>
 
 const STATUS_CONFIG = {
   pending:        { label: "Pending",        color: "bg-amber-50 text-amber-700 border-amber-200",        icon: Clock },
+  confirmed:      { label: "Confirmed",      color: "bg-blue-50 text-blue-700 border-blue-200",           icon: CheckCircle2 },
   processing:     { label: "Processing",     color: "bg-blue-50 text-blue-700 border-blue-200",           icon: Loader2 },
   shipped:        { label: "Shipped",        color: "bg-purple-50 text-purple-700 border-purple-200",     icon: Truck },
   delivered:      { label: "Delivered",      color: "bg-emerald-50 text-emerald-700 border-emerald-200",  icon: CheckCircle2 },
@@ -55,7 +57,7 @@ const formatDate = (dateString) => {
 
 // ============ STATS CARD ============
 const StatCard = ({ icon: Icon, label, value, accent }) => (
-  <div className="bg-white border border-stone-200 p-4 md:p-5 flex items-center gap-3">
+  <div className="bg-white border border-stone-200 rounded-2xl p-4 md:p-5 flex items-center gap-3">
     <div className={cn(
       "flex h-10 w-10 md:h-11 md:w-11 items-center justify-center flex-shrink-0",
       accent || "bg-amber-50 text-amber-700 border border-amber-200"
@@ -63,7 +65,7 @@ const StatCard = ({ icon: Icon, label, value, accent }) => (
       <Icon className="h-4 w-4 md:h-5 md:w-5" />
     </div>
     <div className="min-w-0">
-      <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 mb-1">{label}</p>
+      <p className="text-xs tracking-wide text-stone-500 mb-1">{label}</p>
       <p className="text-base md:text-lg font-semibold text-stone-900 tabular-nums">{value}</p>
     </div>
   </div>
@@ -81,12 +83,12 @@ const EmptyState = ({ onShop, hasFilters }) => (
     <p className="text-sm text-stone-500 mb-8 max-w-sm mx-auto">
       {hasFilters
         ? "Try adjusting your search or status filter."
-        : "When you place your first order, it'll appear here."}
+        : "Orders you place on this device appear here. Ordered elsewhere? Contact us with your phone number."}
     </p>
     {!hasFilters && (
       <button
         onClick={onShop}
-        className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-stone-900 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-400 transition-colors"
+        className="inline-flex items-center gap-2 px-6 py-3 bg-amber-500 text-stone-900 text-xs font-semibold tracking-wide hover:bg-amber-400 transition-colors"
       >
         Start Shopping
         <ArrowRight className="h-4 w-4" />
@@ -108,12 +110,6 @@ const ManageMyOrderPage = () => {
   const router = useRouter();
   const hasFetchedRef = useRef(false);
 
-  // -------- Get userId from localStorage --------
-  const getUserId = useCallback(() => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem("userId") || "guest-user";
-  }, []);
-
   // -------- Fetch orders --------
   const fetchOrders = useCallback(async (isRefresh = false) => {
     try {
@@ -121,20 +117,15 @@ const ManageMyOrderPage = () => {
       else setIsLoading(true);
       setError(null);
 
-      const userId = getUserId();
-      const res = await fetch(`/api/orders?userId=${encodeURIComponent(userId)}`);
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || `Failed to fetch orders: ${res.status}`);
-      }
-
-      const data = await res.json();
-      if (data.success) {
-        setOrders(data.data || []);
-      } else {
-        throw new Error(data.message || "Failed to fetch orders");
-      }
+      const found = await Promise.all(
+        getMyOrderIds().map(async (id) => {
+          const res = await fetch(`/api/manage-my-order/${id}`);
+          if (res.status === 404) return null;
+          if (!res.ok) throw new Error(`Failed to fetch orders: ${res.status}`);
+          return (await res.json()).data;
+        })
+      );
+      setOrders(found.filter(Boolean));
     } catch (err) {
       console.error("Error fetching orders:", err);
       setError(err.message);
@@ -142,7 +133,7 @@ const ManageMyOrderPage = () => {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [getUserId]);
+  }, []);
 
   useEffect(() => {
     if (hasFetchedRef.current) return;
@@ -171,7 +162,7 @@ const ManageMyOrderPage = () => {
   const stats = useMemo(() => {
     const total = orders.length;
     const delivered = orders.filter((o) => o.status === "delivered").length;
-    const inTransit = orders.filter((o) => ["processing", "shipped"].includes(o.status)).length;
+    const inTransit = orders.filter((o) => ["confirmed", "processing", "shipped"].includes(o.status)).length;
     const pending = orders.filter((o) => o.status === "pending").length;
     return { total, delivered, inTransit, pending };
   }, [orders]);
@@ -188,7 +179,7 @@ const ManageMyOrderPage = () => {
       <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="h-10 w-10 animate-spin text-amber-500 mx-auto" />
-          <p className="mt-4 text-[10px] uppercase tracking-[0.25em] text-stone-500">Loading orders...</p>
+          <p className="mt-4 text-xs tracking-wide text-stone-500">Loading orders...</p>
         </div>
       </div>
     );
@@ -198,16 +189,16 @@ const ManageMyOrderPage = () => {
   if (error) {
     return (
       <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white border border-stone-200 p-8 text-center">
+        <div className="max-w-md w-full bg-white border border-stone-200 rounded-2xl p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="h-7 w-7 text-rose-600" />
           </div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-rose-700 mb-2">Error</p>
+          <p className="text-xs tracking-wide text-rose-700 mb-2">Error</p>
           <h3 className="text-lg font-semibold text-stone-900 mb-2">Couldn't load orders</h3>
           <p className="text-sm text-stone-500 mb-6">{error}</p>
           <button
             onClick={handleRefresh}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-stone-900 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors"
           >
             <RefreshCw className="h-4 w-4" />
             Try Again
@@ -221,7 +212,7 @@ const ManageMyOrderPage = () => {
   return (
     <div className="min-h-screen bg-stone-50">
       {/* ====== DARK GOLD BANNER ====== */}
-      <div className="relative bg-[#0c0904] pt-20 md:pt-24 overflow-hidden">
+      <div className="relative bg-[#14120d] pt-20 md:pt-24 overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0 z-0"
           style={{
@@ -240,7 +231,7 @@ const ManageMyOrderPage = () => {
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-6 md:pb-10">
           {/* Breadcrumb */}
-          <ol className="flex items-center gap-2 text-[10px] md:text-[11px] uppercase tracking-[0.2em] md:tracking-[0.25em] text-amber-300/60 mb-6 md:mb-8">
+          <ol className="flex items-center gap-2 text-xs md:text-[13px] tracking-wide tracking-wide text-amber-300/60 mb-6 md:mb-8">
             <li>
               <button onClick={() => router.push("/")} className="hover:text-amber-200 transition-colors">
                 Home
@@ -252,17 +243,17 @@ const ManageMyOrderPage = () => {
 
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] md:text-[11px] uppercase tracking-[0.25em] md:tracking-[0.3em] text-amber-400 mb-2">
+              <p className="text-xs md:text-[13px] tracking-wide tracking-wide text-amber-400 mb-2">
                 Order History
               </p>
-              <h1 className="text-3xl md:text-5xl font-semibold uppercase tracking-tight text-white">
+              <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-white">
                 My Orders<span className="text-amber-400">.</span>
               </h1>
             </div>
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="hidden md:inline-flex items-center gap-2 px-5 py-3 border border-amber-700/40 text-amber-100 text-xs font-semibold uppercase tracking-[0.2em] hover:border-amber-400 hover:text-amber-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+              className="hidden md:inline-flex items-center gap-2 px-5 py-3 border border-amber-700/40 text-amber-100 text-xs font-semibold tracking-wide hover:border-amber-400 hover:text-amber-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex-shrink-0"
             >
               <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
               Refresh
@@ -284,9 +275,9 @@ const ManageMyOrderPage = () => {
       {/* ====== MAIN CONTENT ====== */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 md:py-10">
         {/* Toolbar */}
-        <div className="bg-white border border-stone-200 overflow-hidden">
+        <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 px-4 md:px-6 py-4 border-b border-stone-200 bg-stone-50/50">
-            <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-stone-900">Orders</h2>
+            <h2 className="text-sm font-bold tracking-wide text-stone-900">Orders</h2>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 pointer-events-none" />
@@ -295,12 +286,12 @@ const ManageMyOrderPage = () => {
                   placeholder="Search by order ID or product..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full sm:w-64 pl-10 pr-3 py-2.5 bg-white border border-stone-200 rounded-none text-sm focus:outline-none focus:border-amber-500"
+                  className="w-full sm:w-64 pl-10 pr-3 py-2.5 bg-white border border-stone-200 rounded-2xl text-sm focus:outline-none focus:border-amber-500"
                 />
               </div>
               <button
                 onClick={() => setShowFilters((v) => !v)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-stone-300 text-stone-700 text-xs font-semibold uppercase tracking-[0.15em] hover:bg-stone-100 transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-stone-300 text-stone-700 text-xs font-semibold tracking-wide hover:bg-stone-100 transition-colors"
               >
                 Filters
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showFilters && "rotate-180")} />
@@ -308,7 +299,7 @@ const ManageMyOrderPage = () => {
               <button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="md:hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-stone-300 text-stone-700 text-xs font-semibold uppercase tracking-[0.15em] hover:bg-stone-100 disabled:opacity-50"
+                className="md:hidden inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-stone-300 text-stone-700 text-xs font-semibold tracking-wide hover:bg-stone-100 disabled:opacity-50"
               >
                 <RefreshCw className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")} />
                 Refresh
@@ -320,7 +311,7 @@ const ManageMyOrderPage = () => {
           {showFilters && (
             <div className="px-4 md:px-6 py-4 border-b border-stone-200 bg-stone-50/30">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-stone-500 font-medium mr-2">
+                <span className="text-xs tracking-wide text-stone-500 font-medium mr-2">
                   Status:
                 </span>
                 {statusOptions.map((status) => {
@@ -331,7 +322,7 @@ const ManageMyOrderPage = () => {
                       key={status}
                       onClick={() => setStatusFilter(status)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider border transition-all",
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold tracking-wider border transition-all",
                         isActive
                           ? "bg-stone-900 text-white border-stone-900"
                           : "bg-white text-stone-600 border-stone-200 hover:border-stone-400"
@@ -359,13 +350,13 @@ const ManageMyOrderPage = () => {
                 <table className="min-w-full divide-y divide-stone-200">
                   <thead className="bg-stone-50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Order</th>
-                      <th className="px-6 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Date</th>
-                      <th className="px-6 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Items</th>
-                      <th className="px-6 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Total</th>
-                      <th className="px-6 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Status</th>
-                      <th className="px-6 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Payment</th>
-                      <th className="px-6 py-3 text-right text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Action</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold tracking-wide text-stone-500">Order</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold tracking-wide text-stone-500">Date</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold tracking-wide text-stone-500">Items</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold tracking-wide text-stone-500">Total</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold tracking-wide text-stone-500">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold tracking-wide text-stone-500">Payment</th>
+                      <th className="px-6 py-3 text-right text-xs font-semibold tracking-wide text-stone-500">Action</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-stone-200">
@@ -381,7 +372,7 @@ const ManageMyOrderPage = () => {
                             <div className="text-sm font-semibold text-stone-900 tabular-nums">
                               #{order._id?.substring(0, 8)?.toUpperCase()}
                             </div>
-                            <div className="text-[10px] text-stone-400 uppercase tracking-wider">
+                            <div className="text-xs text-stone-400 tracking-wider">
                               {itemCount} {itemCount === 1 ? "unit" : "units"}
                             </div>
                           </td>
@@ -401,7 +392,7 @@ const ManageMyOrderPage = () => {
                                   {firstItem?.name || "—"}
                                 </div>
                                 {order.items?.length > 1 && (
-                                  <div className="text-[10px] text-stone-400 uppercase tracking-wider">
+                                  <div className="text-xs text-stone-400 tracking-wider">
                                     +{order.items.length - 1} more
                                   </div>
                                 )}
@@ -413,14 +404,14 @@ const ManageMyOrderPage = () => {
                               ৳{formatPrice(order.totalPrice)}
                             </div>
                             {order.shippingCost > 0 && (
-                              <div className="text-[10px] text-stone-400 uppercase tracking-wider">
+                              <div className="text-xs text-stone-400 tracking-wider">
                                 incl. shipping
                               </div>
                             )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className={cn(
-                              "inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider border",
+                              "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold tracking-wider border",
                               status.color
                             )}>
                               <StatusIcon className="h-3 w-3" />
@@ -429,7 +420,7 @@ const ManageMyOrderPage = () => {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className={cn(
-                              "inline-flex items-center px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider border",
+                              "inline-flex items-center px-2.5 py-1 text-xs font-semibold tracking-wider border",
                               payment.color
                             )}>
                               {payment.label}
@@ -438,7 +429,7 @@ const ManageMyOrderPage = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-right">
                             <button
                               onClick={() => router.push(`/manage-my-order/${order._id}`)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-stone-700 hover:text-amber-700 hover:bg-amber-50 transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold tracking-wider text-stone-700 hover:text-amber-700 hover:bg-amber-50 transition-colors"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               View
@@ -471,12 +462,12 @@ const ManageMyOrderPage = () => {
                           <div className="text-xs font-semibold text-stone-900 tabular-nums">
                             #{order._id?.substring(0, 8)?.toUpperCase()}
                           </div>
-                          <div className="text-[10px] text-stone-400 uppercase tracking-wider mt-0.5">
+                          <div className="text-xs text-stone-400 tracking-wider mt-0.5">
                             {formatDate(order.createdAt)}
                           </div>
                         </div>
                         <span className={cn(
-                          "inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider border flex-shrink-0",
+                          "inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold tracking-wider border flex-shrink-0",
                           status.color
                         )}>
                           <StatusIcon className="h-2.5 w-2.5" />
@@ -498,7 +489,7 @@ const ManageMyOrderPage = () => {
                         )}
                         <div className="flex-1 min-w-0">
                           <div className="text-xs font-medium text-stone-900 line-clamp-1">{firstItem?.name || "—"}</div>
-                          <div className="text-[10px] text-stone-400 uppercase tracking-wider mt-0.5">
+                          <div className="text-xs text-stone-400 tracking-wider mt-0.5">
                             {itemCount} {itemCount === 1 ? "unit" : "units"}
                             {order.items?.length > 1 && ` · ${order.items.length} products`}
                           </div>
@@ -508,13 +499,13 @@ const ManageMyOrderPage = () => {
                       {/* Bottom: total + payment */}
                       <div className="flex items-center justify-between gap-2 pt-3 border-t border-stone-100">
                         <span className={cn(
-                          "inline-flex items-center px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider border",
+                          "inline-flex items-center px-2 py-0.5 text-xs font-semibold tracking-wider border",
                           payment.color
                         )}>
                           {payment.label}
                         </span>
                         <div className="text-right">
-                          <div className="text-[9px] uppercase tracking-wider text-stone-400">Total</div>
+                          <div className="text-xs tracking-wider text-stone-400">Total</div>
                           <div className="text-sm font-semibold text-stone-900 tabular-nums">
                             ৳{formatPrice(order.totalPrice)}
                           </div>
@@ -530,7 +521,7 @@ const ManageMyOrderPage = () => {
 
         {/* Bottom helper text */}
         {filteredOrders.length > 0 && (
-          <p className="text-center text-[10px] uppercase tracking-[0.2em] text-stone-400 mt-6">
+          <p className="text-center text-xs tracking-wide text-stone-400 mt-6">
             Showing {filteredOrders.length} of {orders.length} orders
           </p>
         )}

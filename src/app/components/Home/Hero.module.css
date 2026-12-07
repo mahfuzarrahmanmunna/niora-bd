@@ -1,0 +1,94 @@
+/* Products ride a giant dial whose centre is far below the screen.
+   --d is a product's distance, in slides, from the top of the dial;
+   Hero.jsx updates it every frame. */
+.stage {
+  --size: min(46vw, 56svh, 38rem);
+  --r: 64vw;
+  --y: 41%;
+  --mx: 0;
+  --my: 0;
+}
+.abs { --abs: max(var(--d), -1 * var(--d)); }
+
+.glow {
+  background:
+    radial-gradient(circle at 50% 42%, rgb(240 208 150 / 0.5), rgb(240 208 150 / 0.2) 24%, rgb(240 208 150 / 0.05) 44%, transparent 60%),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.34), transparent 24%);
+}
+
+.word {
+  position: absolute;
+  left: 50%;
+  top: 37%;
+  font-family: var(--font-marcellus);
+  font-size: min(21.5vw, 50svh);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  opacity: clamp(0, 1 - var(--abs) * 1.7, 1);
+  transform: translate(calc(-50% + var(--d) * 70vw + var(--mx) * 14px), -50%);
+}
+.outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(255 244 220 / 0.6);
+}
+
+.item {
+  --a: calc(var(--d) * 42deg);
+  position: absolute;
+  left: 50%;
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  opacity: clamp(0, 3.6 - var(--abs) * 2, 1);
+  transform:
+    translate(calc(var(--r) * sin(var(--a))), calc(var(--r) * (1 - cos(var(--a)))))
+    rotate(calc(var(--a) * 0.75))
+    scale(calc(1 - 0.36 * min(1, var(--abs))));
+  will-change: transform;
+}
+.lean {
+  width: 100%;
+  height: 100%;
+  transform: translate(calc(var(--mx) * -26px), calc(var(--my) * -18px)) rotate(calc(var(--mx) * 3deg));
+}
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 34px 34px rgb(0 0 0 / 0.42));
+  animation: float 6s ease-in-out infinite alternate;
+}
+@keyframes float {
+  from { transform: translateY(-7px) scale(var(--s)); }
+  to { transform: translateY(9px) scale(var(--s)); }
+}
+
+.dial {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 15rem);
+  width: 150vw;
+  height: 150vw;
+  margin-left: -75vw;
+}
+
+.copy {
+  grid-area: 1 / 1;
+  opacity: clamp(0, 1 - var(--abs) * 2.6, 1);
+  transform: translateY(calc(min(1, var(--abs)) * 28px));
+}
+
+@media (max-width: 767px) {
+  .stage {
+    --size: min(84vw, 47svh);
+    --r: 112vw;
+    --y: 42%;
+  }
+  .word { top: 25%; font-size: 23.5vw; }
+  .dial { width: 260vw; height: 260vw; margin-left: -130vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo { animation: none; transform: scale(var(--s)); }
+}

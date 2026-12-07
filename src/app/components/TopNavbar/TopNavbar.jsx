@@ -19,8 +19,11 @@ import {
   FaThLarge,
   FaArrowLeft,
   FaPhoneAlt,
+  FaTruck,
 } from "react-icons/fa";
 import { useCart } from "../../context/CartContext";
+import Logo from "../Brand/Logo";
+import { DEPARTMENT_NAMES, departmentOf, categoryHref } from "@/lib/departments";
 import SearchBar from "../SearchBar/SearchBar";
 
 const TopNavbar = () => {
@@ -34,7 +37,6 @@ const TopNavbar = () => {
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isMobileSearchFocused, setIsMobileSearchFocused] = useState(false);
-  const [categories, setCategories] = useState([]);
   const [allProducts, setAllProducts] = useState([]);
 
   const categoryDropdownRef = useRef(null);
@@ -43,7 +45,11 @@ const TopNavbar = () => {
   const lastYRef = useRef(0);
   const { cartCount, openCart: handleOpenCart } = useCart();
 
-  const dark = isScrolled; // alias for readability
+  // These pages have no dark banner, so white nav text needs a solid header.
+  const isLightPage = ["/search", "/account", "/help-and-support", "/categories"].some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  );
+  const dark = isScrolled || isLightPage;
 
   // Close overlays on route change
   useEffect(() => {
@@ -61,10 +67,6 @@ const TopNavbar = () => {
         if (response.ok) {
           const data = await response.json();
           setAllProducts(data.data || []);
-          const uniqueCategories = [
-            ...new Set(data.data.map((product) => product.category)),
-          ];
-          setCategories(uniqueCategories);
         }
       } catch (error) {
         console.error("Error fetching categories:", error);
@@ -112,7 +114,7 @@ const TopNavbar = () => {
   const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
 
   const handleCategoryClick = (category) => {
-    router.push(`/products?category=${encodeURIComponent(category)}`);
+    router.push(categoryHref(category));
     setIsCategoryDropdownOpen(false);
     setIsMobileMenuOpen(false);
   };
@@ -128,32 +130,23 @@ const TopNavbar = () => {
     { href: "/about-us", label: "About", icon: <FaInfoCircle className="h-5 w-5" /> },
   ];
 
-  const popularCategories = ["Makeup", "Skincare", "Hair Care", "Fragrance"];
-  const sortedCategories = [
-    ...popularCategories.filter((cat) => categories.includes(cat)),
-    ...categories.filter((cat) => !popularCategories.includes(cat)),
-  ];
+  const sortedCategories = DEPARTMENT_NAMES;
 
   // === Theme tokens (transparent at top → dark gold when scrolled) ===
-  const headerWrapperClasses = `fixed inset-x-0 top-0 z-40 transition-transform duration-300 ${isHidden ? "-translate-y-full" : "translate-y-0"
+  const headerWrapperClasses = `fixed inset-x-0 top-0 z-40 transition-transform duration-300 ${isHidden ? "-translate-y-[calc(100%+3rem)]" : "translate-y-0"
     }`;
 
   const announcementClasses = dark
-    ? "bg-[#0c0904] text-amber-100/90"
+    ? "bg-[#14120d] text-amber-100/90"
     : "bg-transparent text-white/80";
 
   const headerClasses = dark
-    ? "border-b border-amber-900/30 bg-[#15110a]/95 backdrop-blur-md shadow-lg shadow-black/40 transition-all duration-500"
+    ? "border-b border-amber-900/30 bg-[#1a1710]/95 backdrop-blur-md shadow-lg shadow-black/40 transition-all duration-500"
     : "bg-transparent transition-all duration-500";
-
-  // Logo
-  const logoTextClasses =
-    "text-xl font-bold uppercase tracking-[0.18em] text-white md:text-2xl";
-  const logoDotClasses = "text-amber-400";
 
   // Nav links (active underline uses gold in both states)
   const linkBase =
-    "relative px-3 py-2 text-[13px] font-semibold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-amber-400 after:transition-transform after:duration-300";
+    "relative px-3 py-2 text-[13px] font-semibold tracking-wide transition-colors duration-200 after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-amber-400 after:transition-transform after:duration-300";
 
   const linkInactive = "text-white/85 hover:text-white hover:after:scale-x-100";
   const linkActive = "text-amber-300 after:scale-x-100";
@@ -165,8 +158,8 @@ const TopNavbar = () => {
 
   // Cart badge
   const cartBadgeClasses = dark
-    ? "absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-stone-900 ring-2 ring-[#15110a]"
-    : "absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold leading-none text-stone-900 ring-2 ring-white";
+    ? "absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1 text-xs font-bold leading-none text-stone-900 ring-2 ring-[#1a1710]"
+    : "absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-amber-400 px-1 text-xs font-bold leading-none text-stone-900 ring-2 ring-white";
 
   // Avatar when logged in
   const avatarClasses = dark
@@ -175,7 +168,7 @@ const TopNavbar = () => {
 
   // Dropdown panel — always dark gold for consistency
   const dropdownPanelClasses =
-    "absolute top-full z-50 mt-3 overflow-hidden rounded-xl border border-amber-900/30 bg-[#1a1408] shadow-xl shadow-black/50 duration-150 animate-in fade-in zoom-in-95";
+    "absolute top-full z-50 mt-3 overflow-hidden rounded-xl border border-amber-900/30 bg-[#201b12] shadow-xl shadow-black/50 duration-150 animate-in fade-in zoom-in-95";
 
   return (
     <>
@@ -192,10 +185,10 @@ const TopNavbar = () => {
               <FaPhoneAlt className="h-3 w-3" />
               <span>Hotline:</span>
               <a
-                href="tel:+8801XXXXXXXXX"
+                href="tel:+8801348286448"
                 className="text-white transition-colors hover:text-amber-300"
               >
-                +880 1XXX-XXXXXX
+               +880 1348-286448
               </a>
             </div>
           </div>
@@ -208,9 +201,7 @@ const TopNavbar = () => {
               {/* Logo */}
               <div className="flex-shrink-0">
                 <Link href="/" className="flex items-baseline">
-                  <span className={logoTextClasses}>
-                    mrimperial<span className={logoDotClasses}>.</span>
-                  </span>
+                  <Logo />
                 </Link>
               </div>
 
@@ -247,7 +238,7 @@ const TopNavbar = () => {
                     <div
                       className={`${dropdownPanelClasses} left-0 w-72 origin-top-left`}
                     >
-                      <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-widest text-amber-300/60">
+                      <p className="px-4 pb-1 pt-3 text-[13px] font-semibold tracking-wide text-amber-300/60">
                         Shop by Category
                       </p>
                       <div className="max-h-80 overflow-y-auto pb-2">
@@ -259,7 +250,7 @@ const TopNavbar = () => {
                           >
                             <span>{category}</span>
                             <span className="text-xs text-amber-200/40">
-                              {allProducts.filter((p) => p.category === category).length} items
+                              {allProducts.filter((p) => departmentOf(p.category) === category).length} items
                             </span>
                           </button>
                         ))}
@@ -317,7 +308,7 @@ const TopNavbar = () => {
                         </div>
                       ) : session ? (
                         <>
-                          <div className="border-b border-amber-900/30 bg-[#0c0904] px-4 py-3">
+                          <div className="border-b border-amber-900/30 bg-[#14120d] px-4 py-3">
                             <p className="truncate text-sm font-semibold text-amber-100">
                               {session.user.name}
                             </p>
@@ -402,7 +393,7 @@ const TopNavbar = () => {
                 {/* Mobile Search Trigger */}
                 <button
                   onClick={() => setIsMobileSearchFocused(true)}
-                  className={`${iconBtnClasses} md:hidden`}
+                  className={`${iconBtnClasses} lg:hidden`}
                   aria-label="Search"
                 >
                   <FaSearch className="h-5 w-5" />
@@ -434,17 +425,18 @@ const TopNavbar = () => {
       />
 
       <div
-        className={`fixed right-0 top-0 z-50 flex h-full w-4/5 max-w-sm transform flex-col bg-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? "translate-x-0" : "translate-x-full"
+        className={`fixed right-0 top-0 z-50 flex h-full w-4/5 max-w-sm transform flex-col bg-white transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"
           }`}
       >
         {/* Sidebar Header */}
         <div className="flex items-center justify-between border-b border-stone-100 px-6 py-4">
-          <span className="text-base font-bold uppercase tracking-[0.18em] text-stone-900">
-            mrimperial<span className="text-amber-500">.</span>
+          <span className="text-base font-bold tracking-wide text-stone-900">
+            MR Imperial<span className="text-amber-500">.</span>
           </span>
           <button
             onClick={toggleMobileMenu}
             className="flex h-9 w-9 items-center justify-center rounded-full text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900"
+            aria-label="Close menu"
           >
             <FaTimes className="h-5 w-5" />
           </button>
@@ -477,7 +469,11 @@ const TopNavbar = () => {
 
           {/* Navigation Links */}
           <div className="space-y-1">
-            {navLinks.map((link) => (
+            {[
+              ...navLinks,
+              { href: "/manage-my-order", label: "Track Order", icon: <FaTruck className="h-5 w-5" /> },
+              { href: "/contact", label: "Contact", icon: <FaPhoneAlt className="h-5 w-5" /> },
+            ].map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -495,7 +491,7 @@ const TopNavbar = () => {
 
           {/* Categories */}
           <div>
-            <h3 className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-widest text-stone-400">
+            <h3 className="mb-3 px-2 text-[13px] font-semibold tracking-wide text-stone-400">
               Categories
             </h3>
             <div className="grid grid-cols-2 gap-2">
@@ -503,21 +499,12 @@ const TopNavbar = () => {
                 <button
                   key={category}
                   onClick={() => handleCategoryClick(category)}
-                  className="truncate rounded-lg border border-stone-200 px-3 py-2.5 text-left text-sm text-stone-700 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
+                  className="rounded-lg border border-stone-200 px-3 py-2.5 text-left text-sm text-stone-700 transition-colors hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
                 >
                   {category}
                 </button>
               ))}
             </div>
-            {categories.length > 6 && (
-              <Link
-                href="/categories"
-                onClick={toggleMobileMenu}
-                className="mt-3 block text-center text-sm font-semibold text-amber-600 hover:underline"
-              >
-                View All Categories
-              </Link>
-            )}
           </div>
 
           {/* Account Links */}
@@ -562,7 +549,7 @@ const TopNavbar = () => {
 
       {/* ===== MOBILE SEARCH OVERLAY ===== */}
       {isMobileSearchFocused && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-white duration-200 md:hidden animate-in fade-in slide-in-from-top-4">
+        <div className="fixed inset-0 z-[60] flex flex-col bg-white duration-200 lg:hidden animate-in fade-in slide-in-from-top-4">
           <div className="sticky top-0 z-10 flex items-center border-b border-stone-100 bg-white p-4 shadow-sm">
             <button
               onClick={() => setIsMobileSearchFocused(false)}

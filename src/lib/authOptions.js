@@ -2,6 +2,7 @@ import GoogleProvider from "next-auth/providers/google";
 import FacebookProvider from "next-auth/providers/facebook";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { dbConnect } from "@/lib/dbConnect";
+import { authorizeAdmin, isAdminEmail } from "@/lib/adminAccount";
 import bcrypt from "bcryptjs";
 import { ObjectId } from "mongodb";
 
@@ -27,6 +28,19 @@ export const authOptions = {
         }
 
         try {
+          if (isAdminEmail(credentials.email)) {
+            const admin = await authorizeAdmin(credentials.password);
+            return (
+              admin && {
+                id: admin._id.toString(),
+                email: admin.email,
+                name: admin.name,
+                image: admin.image,
+                role: admin.role,
+              }
+            );
+          }
+
           const collection = await dbConnect("users");
           const user = await collection.findOne({ email: credentials.email });
 
@@ -60,6 +74,7 @@ export const authOptions = {
   callbacks: {
     async signIn({ user, account }) {
       if (account.provider === "google" || account.provider === "facebook") {
+        if (isAdminEmail(user.email)) return false;
         try {
           const collection = await dbConnect("users");
           let existingUser = await collection.findOne({ email: user.email });

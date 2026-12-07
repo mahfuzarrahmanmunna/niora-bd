@@ -17,7 +17,7 @@ export default function LayoutContent({ children }) {
   const isDashboard = pathname.startsWith("/dashboard");
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100 text-gray-900">
+    <div className={`min-h-screen flex flex-col text-gray-900 ${isDashboard ? "bg-gray-100" : "storefront bg-stone-50"}`}>
       <main className="flex-grow">
         {/* TOP NAVBAR: Hidden on dashboard */}
         {!isDashboard && (
@@ -29,7 +29,7 @@ export default function LayoutContent({ children }) {
             </Suspense>
           </div>
         )}
-        <WhatsAppButton />
+        {!isDashboard && <WhatsAppButton />}
         {/* CONTENT WRAPPER: Provides padding and a card-like background for content */}
         <div className={`${!isDashboard && ""}`}>
           <div className="">

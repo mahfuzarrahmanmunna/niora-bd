@@ -6,6 +6,10 @@ import { dbConnect } from "@/lib/dbConnect";
 import { ObjectId } from "mongodb";
 import { notFound } from "next/navigation";
 import { buildProductSlug } from "@/lib/slug";
+import { departmentOf, categoryHref } from "@/lib/departments";
+import { productHref, productPrice, taka } from "@/lib/product";
+import { SITE_URL, absolute, breadcrumbs, pageMeta, plainName, plainText } from "@/lib/site";
+import JsonLd from "@/app/components/JsonLd/JsonLd";
 import ProductDetail from "./ProductDetail";
 
 // ============ ISR: revalidate every hour ============
@@ -39,67 +43,70 @@ export async function generateMetadata({ params }) {
     {
       projection: {
         name: 1, description: 1, brand: 1, category: 1,
-        finalPrice: 1, price: 1, discount: 1, stock: 1,
+        finalPrice: 1, price: 1, discount: 1, stock: 1, slug: 1, id: 1,
         imageUrls: 1, images: 1, imageUrl: 1,
       },
     }
   );
 
-  if (!product) {
-    return {
-      title: "Product not found · MR Imperial",
-      description: "The product you are looking for could not be found.",
-    };
-  }
+  if (!product) notFound();
 
-  const imageUrls = Array.isArray(product.imageUrls)
-    ? product.imageUrls
-    : Array.isArray(product.images)
-    ? product.images
-    : product.imageUrl
-    ? [product.imageUrl]
-    : [];
+  const images = imagesOf(product);
+  const name = plainName(product);
+  const price = productPrice(product);
+  return pageMeta({
+    title: `${name} Price in Bangladesh`,
+    description: plainText(
+      `Buy ${name} for ${taka(price)} in Bangladesh. Cash on delivery from MR Imperial. ${withoutName(product)}`,
+      158
+    ),
+    path: productHref({ ...product, slug: product.slug || buildProductSlug(product) }),
+    ...(images[0] && { images: [{ url: images[0], alt: name }] }),
+  });
+}
 
-  const title = `${product.name} · ${product.brand || "MR Imperial"}`;
-  const description = product.description
-    ? product.description.slice(0, 160)
-    : `${product.name} — premium ${product.category?.toLowerCase()} from MR Imperial.`;
-  const primaryImage = imageUrls[0] || "/og-default.jpg";
+const imagesOf = (p) =>
+  Array.isArray(p.imageUrls) ? p.imageUrls : Array.isArray(p.images) ? p.images : p.imageUrl ? [p.imageUrl] : [];
 
+// Descriptions often open by repeating the product's name.
+const withoutName = (p) => plainText(p.description).replace(plainName(p), "").trim();
+
+const shippingTo = (region, rate) => ({
+  "@type": "OfferShippingDetails",
+  shippingRate: { "@type": "MonetaryAmount", value: Number(rate) || 0, currency: "BDT" },
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD", ...(region && { addressRegion: region }) },
+});
+
+function productJsonLd(product, reviews) {
+  const name = plainName(product);
+  const rated = reviews.filter((r) => Number(r.rating) > 0);
   return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      images: [{ url: primaryImage, width: 1200, height: 630, alt: product.name }],
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [primaryImage],
-    },
-    // JSON-LD structured data for Google rich results (Product schema)
-    other: {
-      "application/ld+json": JSON.stringify({
-        "@context": "https://schema.org/",
-        "@type": "Product",
-        name: product.name,
-        description,
-        brand: { "@type": "Brand", name: product.brand || "MR Imperial" },
-        category: product.category,
-        image: imageUrls,
-        offers: {
-          "@type": "Offer",
-          priceCurrency: "BDT",
-          price: product.finalPrice || product.price || 0,
-          availability:
-            product.stock > 0
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
-        },
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name,
+    description: plainText(product.description, 4000) || name,
+    image: product.imageUrls.map(absolute),
+    sku: product._id,
+    category: departmentOf(product.category),
+    ...(product.brand && { brand: { "@type": "Brand", name: product.brand } }),
+    // Only ratings customers really left; Google penalises invented ones.
+    ...(rated.length && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: (rated.reduce((sum, r) => sum + Number(r.rating), 0) / rated.length).toFixed(1),
+        reviewCount: rated.length,
+      },
+    }),
+    offers: {
+      "@type": "Offer",
+      url: absolute(productHref(product)),
+      priceCurrency: "BDT",
+      price: productPrice(product),
+      itemCondition: "https://schema.org/NewCondition",
+      availability: Number(product.stock) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      seller: { "@id": `${SITE_URL}/#store` },
+      ...(product.shipping && {
+        shippingDetails: [shippingTo("Dhaka", product.shipping.insideDhaka), shippingTo(null, product.shipping.outsideDhaka)],
       }),
     },
   };
@@ -125,7 +132,7 @@ async function getProductData(slug) {
         projection: {
           name: 1, brand: 1, category: 1, price: 1, finalPrice: 1,
           discount: 1, rating: 1, imageUrls: 1, images: 1, imageUrl: 1,
-          slug: 1, id: 1, stock: 1,
+          slug: 1, id: 1, stock: 1, shipping: 1,
         },
       }
     )
@@ -138,6 +145,10 @@ async function getProductData(slug) {
     .find({ productId: product._id.toString() })
     .sort({ createdAt: -1 })
     .limit(6)
+    .toArray();
+
+  const allRatings = await reviewsCol
+    .find({ productId: product._id.toString() }, { projection: { rating: 1, _id: 0 } })
     .toArray();
 
   // Normalise product for the client component
@@ -178,6 +189,7 @@ async function getProductData(slug) {
     product: normalisedProduct,
     related: normalisedRelated,
     reviews: normalisedReviews,
+    allRatings,
   };
 }
 
@@ -191,10 +203,16 @@ export default async function ProductPage({ params }) {
   }
 
   return (
-    <ProductDetail
-      product={data.product}
-      related={data.related}
-      reviews={data.reviews}
-    />
+    <>
+      <JsonLd data={productJsonLd({ ...data.product, slug: data.product.slug || slug }, data.allRatings)} />
+      <JsonLd
+        data={breadcrumbs([
+          ["Home", "/"],
+          [departmentOf(data.product.category), categoryHref(departmentOf(data.product.category))],
+          [plainName(data.product), productHref({ ...data.product, slug: data.product.slug || slug })],
+        ])}
+      />
+      <ProductDetail product={data.product} related={data.related} reviews={data.reviews} />
+    </>
   );
 }

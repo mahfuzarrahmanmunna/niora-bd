@@ -92,7 +92,7 @@ const SearchBar = ({
           onChange={handleInputChange}
           onFocus={() => query.trim() && setShowSuggestions(true)}
           placeholder={placeholder}
-          className="w-full rounded-full border border-stone-200 bg-stone-100/70 py-2.5 pl-10 pr-9 text-sm text-stone-800 outline-none transition-all duration-200 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:ring-2 focus:ring-stone-900/10"
+          className="w-full rounded-full border border-stone-200 bg-white py-2.5 pl-10 pr-9 text-sm text-stone-800 outline-none transition-all duration-200 placeholder:text-stone-400 focus:border-stone-900 focus:bg-white focus:ring-2 focus:ring-stone-900/10"
         />
         <button
           type="submit"
@@ -123,7 +123,7 @@ const SearchBar = ({
 
       {/* Suggestions */}
       {showSuggestions && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-xl shadow-stone-900/10 duration-150 animate-in fade-in zoom-in-95">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 w-full overflow-y-auto rounded-xl rounded-2xl border border-stone-200 bg-white shadow-xl shadow-stone-900/10 duration-150 animate-in fade-in zoom-in-95">
           {filteredProducts.length > 0 ? (
             <ul className="py-1.5">
               {filteredProducts.map((product) => {
@@ -157,11 +157,11 @@ const SearchBar = ({
                         <p className="truncate text-sm font-medium text-stone-900">
                           {product.name}
                         </p>
-                        <p className="mt-0.5 text-xs uppercase tracking-wider text-stone-400">
+                        <p className="mt-0.5 text-xs tracking-wider text-stone-400">
                           {product.brand}
                         </p>
                       </div>
-                      <p className="ml-3 flex-shrink-0 text-sm font-semibold text-rose-700">
+                      <p className="ml-3 flex-shrink-0 text-sm font-semibold text-stone-900">
                         ৳{formatPrice(product.finalPrice || product.price)}
                       </p>
                     </Link>
@@ -174,7 +174,7 @@ const SearchBar = ({
                     e.preventDefault();
                     handleSubmit(e);
                   }}
-                  className="w-full px-4 py-3 text-center text-sm font-semibold text-stone-900 transition-colors hover:bg-stone-50 hover:text-rose-700"
+                  className="w-full px-4 py-3 text-center text-sm font-semibold text-stone-900 transition-colors hover:bg-stone-50 hover:text-stone-900"
                 >
                   View all results for &ldquo;{query}&rdquo;
                 </button>

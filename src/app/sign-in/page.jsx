@@ -164,7 +164,7 @@ export default function LoginPage() {
       className="min-h-screen bg-stone-50 lg:flex lg:items-stretch"
     >
       {/* ====== LEFT: DARK GOLD HERO PANEL (desktop only) ====== */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#0c0904]">
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-[#14120d]">
         {/* Gold glow */}
         <div
           className="pointer-events-none absolute inset-0 z-0"
@@ -196,7 +196,7 @@ export default function LoginPage() {
           {/* Top: back link */}
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-amber-300/70 hover:text-amber-200 transition-colors w-fit"
+            className="inline-flex items-center gap-2 text-[13px] tracking-wide text-amber-300/70 hover:text-amber-200 transition-colors w-fit"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Home
@@ -206,7 +206,7 @@ export default function LoginPage() {
           <div className="max-w-md">
             <p
               data-hero-eyebrow
-              className="text-[11px] uppercase tracking-[0.3em] text-amber-400 mb-4 flex items-center gap-2"
+              className="text-[13px] tracking-wide text-amber-400 mb-4 flex items-center gap-2"
             >
               <Crown className="h-3.5 w-3.5" />
               Welcome Back
@@ -214,7 +214,7 @@ export default function LoginPage() {
 
             <h1
               data-hero-title
-              className="text-5xl xl:text-6xl font-semibold uppercase leading-[0.95] tracking-tight text-white mb-6"
+              className="text-5xl xl:text-6xl font-semibold leading-[0.95] tracking-tight text-white mb-6"
             >
               {"Shop With".split(" ").map((word, i) => (
                 <span
@@ -288,7 +288,7 @@ export default function LoginPage() {
           {/* Bottom: brand */}
           <div className="flex items-center gap-3">
             <Sparkles className="h-4 w-4 text-amber-400" />
-            <p className="text-[10px] uppercase tracking-[0.3em] text-amber-100/40">
+            <p className="text-xs tracking-wide text-amber-100/40">
               MR Imperial — Shop with Confidence
             </p>
           </div>
@@ -302,21 +302,21 @@ export default function LoginPage() {
           <div className="lg:hidden mb-8 text-center">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.25em] text-amber-700 hover:text-amber-900 transition-colors mb-6"
+              className="inline-flex items-center gap-1.5 text-xs tracking-wide text-amber-700 hover:text-amber-900 transition-colors mb-6"
             >
               <ArrowLeft className="h-3 w-3" />
               Back to Home
             </Link>
             <Link href="/" className="inline-block">
-              <h1 className="text-2xl font-bold uppercase tracking-[0.18em] text-stone-900">
-                mrimperial<span className="text-amber-500">.</span>
+              <h1 className="text-2xl font-bold tracking-wide text-stone-900">
+                MR Imperial<span className="text-amber-500">.</span>
               </h1>
             </Link>
           </div>
 
           {/* Desktop header */}
           <div className="hidden lg:block mb-8">
-            <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-2">
+            <p className="text-[13px] tracking-wide text-amber-700 mb-2">
               Sign In
             </p>
             <h2 className="text-3xl font-semibold text-stone-900 tracking-tight">
@@ -332,7 +332,7 @@ export default function LoginPage() {
           {/* Form Card */}
           <div
             data-form-card
-            className="bg-white border border-stone-200 p-6 md:p-8"
+            className="bg-white border border-stone-200 rounded-2xl p-6 md:p-8"
           >
             {/* Login error */}
             {loginError && (
@@ -366,7 +366,7 @@ export default function LoginPage() {
               <div data-form-field>
                 <label
                   htmlFor="email"
-                  className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 mb-2"
+                  className="block text-xs tracking-wide text-stone-500 mb-2"
                 >
                   Email Address
                 </label>
@@ -381,7 +381,7 @@ export default function LoginPage() {
                     placeholder="you@example.com"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className={`w-full pl-11 pr-4 py-3.5 bg-stone-50 border rounded-none focus:outline-none focus:bg-white text-sm transition-all placeholder-stone-400 ${
+                    className={`w-full pl-11 pr-4 py-3.5 bg-stone-50 border focus:outline-none focus:bg-white text-sm transition-all placeholder-stone-400 ${
                       errors.email
                         ? "border-rose-400 focus:border-rose-500"
                         : "border-stone-200 focus:border-amber-500"
@@ -401,13 +401,13 @@ export default function LoginPage() {
                 <div className="flex items-center justify-between mb-2">
                   <label
                     htmlFor="password"
-                    className="block text-[10px] uppercase tracking-[0.2em] text-stone-500"
+                    className="block text-xs tracking-wide text-stone-500"
                   >
                     Password
                   </label>
                   <Link
                     href="/forgot-password"
-                    className="text-[10px] uppercase tracking-[0.2em] text-amber-700 hover:text-amber-900 transition-colors"
+                    className="text-xs tracking-wide text-amber-700 hover:text-amber-900 transition-colors"
                   >
                     Forgot?
                   </Link>
@@ -423,7 +423,7 @@ export default function LoginPage() {
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={handleInputChange}
-                    className={`w-full pl-11 pr-12 py-3.5 bg-stone-50 border rounded-none focus:outline-none focus:bg-white text-sm transition-all placeholder-stone-400 ${
+                    className={`w-full pl-11 pr-12 py-3.5 bg-stone-50 border focus:outline-none focus:bg-white text-sm transition-all placeholder-stone-400 ${
                       errors.password
                         ? "border-rose-400 focus:border-rose-500"
                         : "border-stone-200 focus:border-amber-500"
@@ -456,7 +456,7 @@ export default function LoginPage() {
                   id="rememberMe"
                   name="rememberMe"
                   type="checkbox"
-                  className="h-4 w-4 accent-amber-500 border-stone-300 rounded-none cursor-pointer"
+                  className="h-4 w-4 accent-amber-500 border-stone-300 cursor-pointer"
                   checked={formData.rememberMe}
                   onChange={handleInputChange}
                 />
@@ -473,7 +473,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading || showSuccess}
-                  className="group w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-stone-900 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+                  className="group w-full inline-flex items-center justify-center gap-2 px-6 py-4 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
                 >
                   {isLoading ? (
                     <>
@@ -496,7 +496,7 @@ export default function LoginPage() {
             </form>
 
             {/* Trust signals */}
-            <div data-form-footer className="mt-6 pt-6 border-t border-stone-200 flex items-center justify-center gap-4 text-[10px] uppercase tracking-widest text-stone-400">
+            <div data-form-footer className="mt-6 pt-6 border-t border-stone-200 flex items-center justify-center gap-4 text-xs tracking-wide text-stone-400">
               <span className="flex items-center gap-1.5">
                 <Shield className="h-3 w-3 text-amber-700" />
                 Secure
@@ -530,7 +530,7 @@ export default function LoginPage() {
           </p>
 
           {/* Mobile brand footer */}
-          <p className="lg:hidden mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-stone-400">
+          <p className="lg:hidden mt-10 text-center text-xs tracking-wide text-stone-400">
             MR Imperial — Shop with Confidence
           </p>
         </div>

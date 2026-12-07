@@ -1,19 +1,17 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
+import ProductCard from "../components/ProductCard/ProductCard";
 import { Suspense } from "react";
-import { fbq } from "@/lib/fpixel";
-import { buildProductSlug } from "@/lib/slug";
 
 // Wrap the component in Suspense to fix the useSearchParams warning
 function SearchResultsWrapper() {
   return (
     <Suspense
       fallback={
-        <div className="container mx-auto px-4 py-8 flex justify-center items-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-500"></div>
+        <div className="mx-auto max-w-7xl px-4 pt-24 md:pt-32 pb-12 flex justify-center items-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-500"></div>
         </div>
       }
     >
@@ -185,23 +183,12 @@ function SearchResults() {
   };
 
   // Handle add to cart
-  // const handleAddToCart = (e, product) => {
-  //   e.preventDefault();
-  //   fbq("track", "AddToCart", {
-  //     content_name: product.name,
-  //     content_ids: [product.id],
-  //     content_type: "product",
-  //     value: product.price,
-  //     currency: "BDT",
-  //   });
-  // };
-
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 pt-24 md:pt-32 pb-12">
         <div className="animate-pulse">
           <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
             {[...Array(8)].map((_, i) => (
               <div key={i}>
                 <div className="bg-gray-200 h-48 rounded-lg mb-2"></div>
@@ -217,12 +204,12 @@ function SearchResults() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="mx-auto max-w-7xl px-4 pt-24 md:pt-32 pb-12">
         <div className="text-center py-8">
           <p className="text-red-500">Error loading search results: {error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            className="mt-4 px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600"
           >
             Try Again
           </button>
@@ -232,11 +219,11 @@ function SearchResults() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="mx-auto max-w-7xl px-4 pt-24 md:pt-32 pb-12">
       {/* Search Header */}
       <div className="mb-6">
         <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-          Search Results for `{query}`
+          Search Results for “{query}”
         </h1>
         <p className="text-gray-600">
           {sortedProducts.length}{" "}
@@ -252,7 +239,7 @@ function SearchResults() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="px-3 py-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="px-3 py-1 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-amber-500"
             >
               <option value="relevance">Relevance</option>
               <option value="price-low">Price: Low to High</option>
@@ -266,110 +253,10 @@ function SearchResults() {
 
       {/* Products Grid */}
       {sortedProducts.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {sortedProducts.map((product) => {
-            // Determine the image source safely with a fallback
-            const productImage =
-              product.images?.[0] || product.imageUrls?.[0] || product.imageUrl;
-
-            // Use a placeholder if no valid image string exists
-            const imageSrc =
-              productImage && productImage.trim() !== ""
-                ? productImage
-                : "https://placehold.co/600x600/png?text=No+Image";
-
-            return (
-              <Link
-                href={`/product/${buildProductSlug(product)}`}
-                key={product._id}
-                className="group"
-              >
-                <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden">
-                  <div className="relative">
-                    <div className="w-full aspect-square bg-gray-100 relative overflow-hidden">
-                      <Image
-                        src={imageSrc}
-                        alt={product.name || "Product"}
-                        fill
-                        sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
-                        unoptimized={true}
-                      />
-                    </div>
-                    {product.discount > 0 && (
-                      <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
-                        -{product.discount}%
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-3">
-                    <p className="text-xs text-gray-500 mb-1 truncate">
-                      {product.brand || "Unknown Brand"}
-                    </p>
-                    <h3 className="text-sm font-medium text-gray-900 mb-1 line-clamp-2">
-                      {product.name || "Unnamed Product"}
-                    </h3>
-
-                    <div className="flex items-center mb-2">
-                      {renderRating(product.rating)}
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div>
-                        {product.discount > 0 ? (
-                          <>
-                            <span className="text-sm font-bold text-gray-900">
-                              ${" "}
-                              {typeof product.finalPrice === "string"
-                                ? parseFloat(product.finalPrice).toFixed(2)
-                                : (product.finalPrice || 0).toFixed(2)}
-                            </span>
-                            <span className="text-xs text-gray-500 line-through ml-1">
-                              ${" "}
-                              {typeof product.price === "string"
-                                ? parseFloat(product.price).toFixed(2)
-                                : (product.price || 0).toFixed(2)}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-sm font-bold text-gray-900">
-                            ${" "}
-                            {typeof product.finalPrice === "string"
-                              ? parseFloat(product.finalPrice).toFixed(2)
-                              : (
-                                  product.finalPrice ||
-                                  product.price ||
-                                  0
-                                ).toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        className="p-1.5 rounded-full bg-blue-500 text-white hover:bg-blue-600 focus:outline-none transition-colors"
-                        onClick={(e) => handleAddToCart(e, product)}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-4 w-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
+          {sortedProducts.map((product, i) => (
+            <ProductCard key={product._id} product={product} index={i} />
+          ))}
         </div>
       ) : (
         <div className="text-center py-12">
@@ -394,7 +281,7 @@ function SearchResults() {
           </div>
           <Link
             href="/products"
-            className="inline-block px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+            className="inline-block px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 transition-colors"
           >
             Browse All Products
           </Link>

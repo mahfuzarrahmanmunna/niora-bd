@@ -45,15 +45,6 @@
 
 import { MongoClient, ServerApiVersion } from "mongodb";
 
-const uri = process.env.MONGODB_URI;
-const dbName = process.env.DB_NAME;
-
-if (!uri || !dbName) {
-  throw new Error(
-    "Please define MONGODB_URI and DB_NAME in your .env.local file"
-  );
-}
-
 // Reuse MongoDB connection across Next.js hot reloads
 const globalForMongo = globalThis;
 
@@ -67,20 +58,29 @@ if (!globalForMongo.mongo) {
 
 const cached = globalForMongo.mongo;
 
-if (!cached.client) {
-  cached.client = new MongoClient(uri, {
-    maxPoolSize: 10,
-    minPoolSize: 0,
-    maxIdleTimeMS: 60000,
-    serverApi: {
-      version: ServerApiVersion.v1,
-      strict: true,
-      deprecationErrors: true,
-    },
-  });
-}
-
 export async function dbConnect(collectionName) {
+  const uri = process.env.MONGODB_URI;
+  const dbName = process.env.DB_NAME;
+
+  if (!uri || !dbName) {
+    throw new Error(
+      "Please define MONGODB_URI and DB_NAME in your .env.local file"
+    );
+  }
+
+  if (!cached.client) {
+    cached.client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      minPoolSize: 0,
+      maxIdleTimeMS: 60000,
+      serverApi: {
+        version: ServerApiVersion.v1,
+        strict: true,
+        deprecationErrors: true,
+      },
+    });
+  }
+
   if (!cached.db) {
     if (!cached.promise) {
       cached.promise = cached.client

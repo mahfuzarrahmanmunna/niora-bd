@@ -6,9 +6,6 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
   FaFacebookF,
-  FaInstagram,
-  FaYoutube,
-  FaLinkedinIn,
   FaWhatsapp,
   FaArrowRight,
   FaShieldAlt,
@@ -18,6 +15,8 @@ import {
   FaChevronDown,
 } from "react-icons/fa";
 import gsap from "gsap";
+import Logo from "../Brand/Logo";
+import { DEPARTMENT_NAMES, categoryHref } from "@/lib/departments";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 if (typeof window !== "undefined") {
@@ -35,7 +34,7 @@ const FooterColumn = ({ title, links, defaultOpen = false }) => {
         className="md:hidden w-full flex items-center justify-between py-4 text-left"
         aria-expanded={open}
       >
-        <h3 className="text-[11px] uppercase tracking-[0.25em] font-semibold text-amber-300">
+        <h3 className="text-[13px] tracking-wide font-semibold text-amber-300">
           {title}
         </h3>
         <FaChevronDown
@@ -45,7 +44,7 @@ const FooterColumn = ({ title, links, defaultOpen = false }) => {
         />
       </button>
 
-      <h3 className="hidden md:block text-[11px] uppercase tracking-[0.25em] font-semibold text-amber-300 mb-4">
+      <h3 className="hidden md:block text-[13px] tracking-wide font-semibold text-amber-300 mb-4">
         {title}
       </h3>
 
@@ -119,19 +118,10 @@ const Footer = () => {
 
   const customerService = [
     { href: "/shipping-policy", label: "Shipping Policy" },
-    { href: "/return-policy", label: "Return & Refund" },
-    { href: "/privacy-policy", label: "Privacy Policy" },
-    { href: "/terms", label: "Terms & Conditions" },
     { href: "/faq", label: "FAQ" },
   ];
 
-  const categories = [
-    { href: "/products?category=Makeup", label: "Makeup" },
-    { href: "/products?category=Skincare", label: "Skincare" },
-    { href: "/products?category=Hair Care", label: "Hair Care" },
-    { href: "/products?category=Fragrance", label: "Fragrance" },
-    { href: "/products?category=Tools", label: "Tools" },
-  ];
+  const categories = DEPARTMENT_NAMES.map((name) => ({ href: categoryHref(name), label: name }));
 
   // Compact trust badges — just icon + title (no description on mobile)
   const trustBadges = [
@@ -142,17 +132,14 @@ const Footer = () => {
   ];
 
   const socials = [
-    { icon: FaFacebookF, href: "https://facebook.com", label: "Facebook" },
-    { icon: FaInstagram, href: "https://instagram.com", label: "Instagram" },
-    { icon: FaYoutube, href: "https://youtube.com", label: "YouTube" },
-    { icon: FaLinkedinIn, href: "https://linkedin.com", label: "LinkedIn" },
-    { icon: FaWhatsapp, href: "https://wa.me/8801518997176", label: "WhatsApp" },
+    { icon: FaFacebookF, href: "https://www.facebook.com/mrimperialbd", label: "Facebook" },
+    { icon: FaWhatsapp, href: "https://wa.me/8801348286448", label: "WhatsApp" },
   ];
 
   return (
     <footer
       ref={footerRef}
-      className="relative overflow-hidden bg-[#0c0904] text-white"
+      className="relative overflow-hidden bg-[#14120d] text-white"
     >
       {/* Layered gold glow background */}
       <div
@@ -178,7 +165,7 @@ const Footer = () => {
                   className="flex flex-col items-center text-center py-4 md:py-6 px-2 hover:bg-amber-400/[0.03] transition-colors"
                 >
                   <Icon className="h-4 w-4 md:h-5 md:w-5 text-amber-400 mb-1.5 md:mb-2" />
-                  <span className="text-[9px] md:text-[11px] font-semibold uppercase tracking-[0.15em] md:tracking-[0.2em] text-amber-100">
+                  <span className="text-xs md:text-[13px] font-semibold tracking-wide tracking-wide text-amber-100">
                     <span className="hidden sm:inline">{badge.title}</span>
                     <span className="sm:hidden">
                       {badge.title.split(" ")[0]}
@@ -201,13 +188,10 @@ const Footer = () => {
           {/* Brand column — compact on mobile */}
           <div data-footer-col className="lg:col-span-4">
             <Link href="/" className="flex items-baseline mb-3 md:mb-5">
-              <span className="text-xl md:text-2xl font-bold uppercase tracking-[0.18em] text-white">
-                mrimperial<span className="text-amber-400">.</span>
-              </span>
+              <Logo />
             </Link>
             <p className="text-xs md:text-sm text-amber-100/60 leading-relaxed mb-4 md:mb-6 max-w-sm">
-              Your trusted destination for quality products and a seamless
-              shopping experience. Shop with confidence.
+              Watches, trendy items and home essentials, delivered across Bangladesh.
             </p>
 
             {/* Contact — inline on mobile */}
@@ -220,11 +204,11 @@ const Footer = () => {
               </li>
               <li>
                 <a
-                  href="tel:+8801314181695"
+                  href="tel:+8801348286448"
                   className="flex items-center gap-2.5 text-xs md:text-sm text-amber-100/70 hover:text-amber-300 transition-colors"
                 >
                   <FaPhoneAlt className="h-3.5 w-3.5 text-amber-400 flex-shrink-0" />
-                  +880 1314-181695
+                  +880 1348-286448
                 </a>
               </li>
               <li>
@@ -282,7 +266,7 @@ const Footer = () => {
 
           {/* Social + payment — desktop only column */}
           <div data-footer-col className="lg:col-span-2 hidden lg:block">
-            <h3 className="text-[11px] uppercase tracking-[0.25em] font-semibold text-amber-300 mb-4">
+            <h3 className="text-[13px] tracking-wide font-semibold text-amber-300 mb-4">
               Follow Us
             </h3>
             <div className="flex flex-wrap gap-2 mb-6">
@@ -303,14 +287,14 @@ const Footer = () => {
               })}
             </div>
 
-            <h3 className="text-[11px] uppercase tracking-[0.25em] font-semibold text-amber-300 mb-3">
+            <h3 className="text-[13px] tracking-wide font-semibold text-amber-300 mb-3">
               We Accept
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {["VISA", "MASTER", "bKash", "NAGAD", "Rocket"].map((p) => (
                 <span
                   key={p}
-                  className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider bg-amber-900/20 border border-amber-900/40 text-amber-100/60"
+                  className="px-2 py-1 text-xs font-bold tracking-wider bg-amber-900/20 border border-amber-900/40 text-amber-100/60"
                 >
                   {p}
                 </span>
@@ -321,14 +305,14 @@ const Footer = () => {
 
         {/* Payment methods — mobile inline strip */}
         <div className="md:hidden mt-6 pt-6 border-t border-amber-900/20">
-          <p className="text-[10px] uppercase tracking-[0.25em] text-amber-300 mb-3 text-center">
+          <p className="text-xs tracking-wide text-amber-300 mb-3 text-center">
             We Accept
           </p>
           <div className="flex flex-wrap justify-center gap-1.5">
             {["VISA", "MASTER", "bKash", "NAGAD", "Rocket"].map((p) => (
               <span
                 key={p}
-                className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider bg-amber-900/20 border border-amber-900/40 text-amber-100/60"
+                className="px-2 py-1 text-xs font-bold tracking-wider bg-amber-900/20 border border-amber-900/40 text-amber-100/60"
               >
                 {p}
               </span>
@@ -340,14 +324,14 @@ const Footer = () => {
       {/* ===== BOTTOM BAR — compact ===== */}
       <div
         data-footer-bottom
-        className="relative z-10 border-t border-amber-900/30 bg-[#080603]"
+        className="relative z-10 border-t border-amber-900/30 bg-[#0d0b08]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3 md:py-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-1.5 md:gap-3 text-center">
-            <p className="text-[10px] md:text-[11px] text-amber-100/50 uppercase tracking-wider">
+            <p className="text-xs md:text-[13px] text-amber-100/50 tracking-wider">
               © {new Date().getFullYear()} MR Imperial. All rights reserved.
             </p>
-            <p className="text-[10px] md:text-[11px] text-amber-100/40 uppercase tracking-wider">
+            <p className="text-xs md:text-[13px] text-amber-100/40 tracking-wider">
               Crafted with{" "}
               <span className="text-amber-400">excellence</span> in Bangladesh
             </p>

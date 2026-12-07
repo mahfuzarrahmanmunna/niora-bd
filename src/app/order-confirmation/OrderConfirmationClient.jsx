@@ -220,7 +220,7 @@ export default function OrderConfirmationClient() {
       <div className="bg-stone-50 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="h-12 w-12 border-t-2 border-b-2 border-amber-500 animate-spin rounded-full mx-auto mb-4" />
-          <p className="text-[11px] uppercase tracking-[0.25em] text-stone-500">
+          <p className="text-[13px] tracking-wide text-stone-500">
             Loading Order
           </p>
         </div>
@@ -236,7 +236,7 @@ export default function OrderConfirmationClient() {
           <div className="w-20 h-20 rounded-full bg-rose-50 flex items-center justify-center mb-6 border border-rose-200">
             <AlertCircle className="w-9 h-9 text-rose-600" />
           </div>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-rose-700 mb-2">
+          <p className="text-[13px] tracking-wide text-rose-700 mb-2">
             Error
           </p>
           <h3 className="text-xl font-medium text-stone-900 mb-3">
@@ -245,7 +245,7 @@ export default function OrderConfirmationClient() {
           <p className="text-stone-500 mb-8 text-sm">{error}</p>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-widest hover:bg-amber-500 hover:text-stone-900 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors"
           >
             <Home className="w-4 h-4" />
             Go to Homepage
@@ -312,7 +312,7 @@ export default function OrderConfirmationClient() {
   return (
     <div ref={pageRef} className="bg-stone-50 min-h-screen">
       {/* ====== DARK GOLD HERO WITH ANIMATED SUCCESS ====== */}
-      <div className="relative bg-[#0c0904] pt-20 md:pt-24 overflow-hidden">
+      <div className="relative bg-[#14120d] pt-20 md:pt-24 overflow-hidden">
         {/* Gold glow background */}
         <div
           className="pointer-events-none absolute inset-0 z-0"
@@ -366,7 +366,7 @@ export default function OrderConfirmationClient() {
 
           <p
             data-success-eyebrow
-            className="text-[11px] uppercase tracking-[0.3em] text-amber-300 mb-3"
+            className="text-[13px] tracking-wide text-amber-300 mb-3"
           >
             <PartyPopper className="inline-block h-3.5 w-3.5 mr-1.5 -mt-0.5" />
             Order Confirmed
@@ -374,7 +374,7 @@ export default function OrderConfirmationClient() {
 
           <h1
             data-success-title
-            className="text-3xl md:text-5xl font-semibold uppercase leading-[0.95] tracking-tight text-white mb-4"
+            className="text-3xl md:text-5xl font-semibold leading-[0.95] tracking-tight text-white mb-4"
           >
             {"Thank You".split(" ").map((word, i) => (
               <span
@@ -404,10 +404,10 @@ export default function OrderConfirmationClient() {
         <div
           data-order-card
           onClick={handleCopyOrderId}
-          className="bg-white border border-stone-200 p-5 md:p-6 flex items-center justify-between cursor-pointer hover:border-amber-300 transition-colors group mb-6 md:mb-8"
+          className="bg-white border border-stone-200 rounded-2xl p-5 md:p-6 flex items-center justify-between cursor-pointer hover:border-amber-300 transition-colors group mb-6 md:mb-8"
         >
           <div className="text-left min-w-0 flex-1">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 mb-1.5">
+            <p className="text-xs tracking-wide text-stone-500 mb-1.5">
               Order ID
             </p>
             <div className="flex items-center gap-2 flex-wrap">
@@ -416,12 +416,12 @@ export default function OrderConfirmationClient() {
                 {orderId && orderId.length > 16 ? "..." : ""}
               </p>
               {isCopied ? (
-                <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-emerald-700 font-semibold bg-emerald-50 px-2 py-1">
+                <span className="inline-flex items-center gap-1 text-xs tracking-wider text-emerald-700 font-semibold bg-emerald-50 px-2 py-1">
                   <Check className="w-3 h-3" />
                   Copied
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-stone-400 group-hover:text-amber-700 transition-colors">
+                <span className="inline-flex items-center gap-1 text-xs tracking-wider text-stone-400 group-hover:text-amber-700 transition-colors">
                   <Copy className="w-3 h-3" />
                   Tap to copy
                 </span>
@@ -434,9 +434,9 @@ export default function OrderConfirmationClient() {
         </div>
 
         {/* Order timeline */}
-        <div className="bg-white border border-stone-200 p-5 md:p-8 mb-6 md:mb-8">
+        <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-8 mb-6 md:mb-8">
           <div className="mb-6">
-            <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-1">
+            <p className="text-[13px] tracking-wide text-amber-700 mb-1">
               Track Your Order
             </p>
             <h2 className="text-lg md:text-xl font-semibold text-stone-900">
@@ -480,7 +480,7 @@ export default function OrderConfirmationClient() {
                         {step.title}
                       </h3>
                       {step.done && (
-                        <span className="text-[9px] uppercase tracking-wider bg-amber-50 text-amber-700 px-2 py-0.5 font-semibold border border-amber-200">
+                        <span className="text-xs tracking-wider bg-amber-50 text-amber-700 px-2 py-0.5 font-semibold border border-amber-200">
                           Done
                         </span>
                       )}
@@ -496,12 +496,12 @@ export default function OrderConfirmationClient() {
         {/* Order details + Summary grid */}
         <div data-summary className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 md:mb-8">
           {/* Shipping address */}
-          <div className="bg-white border border-stone-200 p-5 md:p-6">
+          <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-6">
             <div className="flex items-center gap-2 mb-4">
               <div className="flex h-8 w-8 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200">
                 <MapPin className="h-4 w-4" />
               </div>
-              <h3 className="text-sm font-semibold text-stone-900 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-stone-900 tracking-wider">
                 Shipping To
               </h3>
             </div>
@@ -525,7 +525,7 @@ export default function OrderConfirmationClient() {
           </div>
 
           {/* Order summary */}
-          <div className="bg-[#0c0904] text-white p-5 md:p-6 relative overflow-hidden">
+          <div className="bg-[#14120d] text-white p-5 md:p-6 relative overflow-hidden">
             <div
               className="pointer-events-none absolute inset-0 z-0"
               style={{
@@ -538,7 +538,7 @@ export default function OrderConfirmationClient() {
                 <div className="flex h-8 w-8 items-center justify-center bg-amber-500/15 text-amber-400 border border-amber-500/30">
                   <Package className="h-4 w-4" />
                 </div>
-                <h3 className="text-sm font-semibold text-amber-100 uppercase tracking-wider">
+                <h3 className="text-sm font-semibold text-amber-100 tracking-wider">
                   Order Summary
                 </h3>
               </div>
@@ -558,7 +558,7 @@ export default function OrderConfirmationClient() {
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline pt-3 border-t border-amber-900/40 mt-3">
-                  <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-amber-100">
+                  <span className="text-xs tracking-wide font-semibold text-amber-100">
                     Total Paid
                   </span>
                   <span className="text-xl font-semibold text-amber-400 tabular-nums">
@@ -578,12 +578,12 @@ export default function OrderConfirmationClient() {
 
         {/* Items list (if order items available) */}
         {orderItems.length > 0 && (
-          <div data-summary className="bg-white border border-stone-200 p-5 md:p-6 mb-6 md:mb-8">
+          <div data-summary className="bg-white border border-stone-200 rounded-2xl p-5 md:p-6 mb-6 md:mb-8">
             <div className="flex items-center gap-2 mb-4">
               <div className="flex h-8 w-8 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200">
                 <ShoppingBag className="h-4 w-4" />
               </div>
-              <h3 className="text-sm font-semibold text-stone-900 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-stone-900 tracking-wider">
                 Items Ordered
               </h3>
             </div>
@@ -602,7 +602,7 @@ export default function OrderConfirmationClient() {
                         <Package className="h-4 w-4 text-stone-400" />
                       </div>
                     )}
-                    <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-[9px] font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
+                    <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-xs font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
                       {item.quantity}
                     </div>
                   </div>
@@ -610,7 +610,7 @@ export default function OrderConfirmationClient() {
                     <h4 className="text-xs font-medium text-stone-900 line-clamp-1">
                       {item.name}
                     </h4>
-                    <p className="text-[10px] text-stone-500 uppercase tracking-wider mt-0.5">
+                    <p className="text-xs text-stone-500 tracking-wider mt-0.5">
                       ৳{formatPrice(item.price)} each
                     </p>
                   </div>
@@ -637,15 +637,15 @@ export default function OrderConfirmationClient() {
             return (
               <div
                 key={t.title}
-                className="bg-white border border-stone-200 p-3 md:p-4 flex flex-col items-center text-center"
+                className="bg-white border border-stone-200 rounded-2xl p-3 md:p-4 flex flex-col items-center text-center"
               >
                 <div className="flex h-9 w-9 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200 mb-2">
                   <Icon className="h-4 w-4" />
                 </div>
-                <h4 className="text-[10px] md:text-[11px] font-semibold text-stone-900 uppercase tracking-wider mb-0.5">
+                <h4 className="text-xs md:text-[13px] font-semibold text-stone-900 tracking-wider mb-0.5">
                   {t.title}
                 </h4>
-                <p className="text-[9px] md:text-[10px] text-stone-500">{t.desc}</p>
+                <p className="text-xs md:text-xs text-stone-500">{t.desc}</p>
               </div>
             );
           })}
@@ -655,7 +655,7 @@ export default function OrderConfirmationClient() {
         <div data-actions className="space-y-3">
           <button
             onClick={() => router.push("/all-products")}
-            className="group w-full inline-flex items-center justify-center gap-3 px-8 py-4 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-stone-900 transition-colors duration-500"
+            className="group w-full inline-flex items-center justify-center gap-3 px-8 py-4 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors duration-500"
           >
             <ShoppingBag className="h-4 w-4" />
             Continue Shopping
@@ -665,14 +665,14 @@ export default function OrderConfirmationClient() {
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => router.push("/manage-my-order")}
-              className="inline-flex items-center justify-center gap-2 px-4 py-3.5 border border-stone-300 text-stone-700 text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-stone-100 transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-3.5 border border-stone-300 text-stone-700 text-[13px] font-semibold tracking-wide hover:bg-stone-100 transition-colors"
             >
               <Package className="h-4 w-4" />
               My Orders
             </button>
             <button
               onClick={() => router.push("/")}
-              className="inline-flex items-center justify-center gap-2 px-4 py-3.5 border border-stone-300 text-stone-700 text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-stone-100 transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-4 py-3.5 border border-stone-300 text-stone-700 text-[13px] font-semibold tracking-wide hover:bg-stone-100 transition-colors"
             >
               <Home className="h-4 w-4" />
               Homepage
@@ -685,7 +685,7 @@ export default function OrderConfirmationClient() {
           data-summary
           className="mt-10 md:mt-14 pt-6 border-t border-stone-200 text-center"
         >
-          <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 mb-2">
+          <p className="text-xs tracking-wide text-stone-500 mb-2">
             Need Help?
           </p>
           <p className="text-sm text-stone-600 mb-3">
@@ -694,7 +694,7 @@ export default function OrderConfirmationClient() {
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <a
               href="tel:+8801782784435"
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-amber-700 hover:text-amber-900 transition-colors"
+              className="inline-flex items-center gap-2 text-xs tracking-wide text-amber-700 hover:text-amber-900 transition-colors"
             >
               <Phone className="h-3.5 w-3.5" />
               +880 1782-784435
@@ -702,7 +702,7 @@ export default function OrderConfirmationClient() {
             <span className="text-stone-300">·</span>
             <a
               href="mailto:hello@mrimperial.com"
-              className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-amber-700 hover:text-amber-900 transition-colors"
+              className="inline-flex items-center gap-2 text-xs tracking-wide text-amber-700 hover:text-amber-900 transition-colors"
             >
               <Mail className="h-3.5 w-3.5" />
               hello@mrimperial.com

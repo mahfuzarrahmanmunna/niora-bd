@@ -70,7 +70,7 @@ const AboutBanner = () => {
   return (
     <section
       ref={ref}
-      className="relative overflow-hidden bg-[#0c0904] pt-32 pb-20 md:pt-44 md:pb-32"
+      className="relative overflow-hidden bg-[#14120d] pt-32 pb-20 md:pt-44 md:pb-32"
     >
       {/* Gold glow */}
       <div
@@ -103,7 +103,7 @@ const AboutBanner = () => {
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav
           data-eyebrow
-          className="mb-6 text-[10px] md:text-[11px] uppercase tracking-[0.25em] md:tracking-[0.3em] text-amber-300/70"
+          className="mb-6 text-xs md:text-[13px] tracking-wide tracking-wide text-amber-300/70"
         >
           <Link href="/" className="hover:text-amber-200 transition-colors">
             Home
@@ -114,14 +114,14 @@ const AboutBanner = () => {
 
         <h1
           data-title
-          className="mb-6 text-4xl font-semibold uppercase leading-[0.95] tracking-tight text-white sm:text-5xl md:text-7xl lg:text-8xl"
+          className="mb-6 text-4xl font-semibold leading-[0.95] tracking-tight text-white sm:text-5xl md:text-7xl lg:text-8xl"
         >
           {title.split(" ").map((word, i) => (
             <span
               key={i}
               className="inline-block overflow-hidden align-bottom pb-1 md:pb-2 -mb-1 md:-mb-2 mr-2 md:mr-3"
             >
-              <span className="inline-block will-change-transform">{word}</span>
+              <span className="inline-block will-change-transform">{word}{" "}</span>
             </span>
           ))}
           <span className="text-amber-400">.</span>
@@ -148,7 +148,7 @@ const AboutBanner = () => {
               <div className="text-2xl md:text-4xl font-semibold text-amber-400 tabular-nums">
                 {s.value}
               </div>
-              <div className="mt-1 text-[10px] md:text-[11px] uppercase tracking-[0.2em] md:tracking-[0.25em] text-amber-200/50">
+              <div className="mt-1 text-xs md:text-[13px] tracking-wide tracking-wide text-amber-200/50">
                 {s.label}
               </div>
             </div>
@@ -165,14 +165,14 @@ const AboutBanner = () => {
 const SectionHeading = ({ eyebrow, title, light = false }) => (
   <div className="mb-10 md:mb-14">
     <p
-      className={`text-[11px] uppercase tracking-[0.25em] mb-3 ${
+      className={`text-[13px] tracking-wide mb-3 ${
         light ? "text-amber-300/70" : "text-amber-700"
       }`}
     >
       {eyebrow}
     </p>
     <h2
-      className={`text-3xl md:text-5xl font-semibold uppercase leading-[0.95] tracking-tight ${
+      className={`text-3xl md:text-5xl font-semibold leading-[0.95] tracking-tight ${
         light ? "text-white" : "text-stone-900"
       }`}
     >
@@ -268,7 +268,7 @@ const MissionVision = () => {
   }, []);
 
   return (
-    <section ref={ref} className="bg-[#0c0904] py-20 md:py-32 relative overflow-hidden">
+    <section ref={ref} className="bg-[#14120d] py-20 md:py-32 relative overflow-hidden">
       <div
         className="pointer-events-none absolute inset-0 z-0"
         style={{
@@ -278,10 +278,10 @@ const MissionVision = () => {
       />
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-12 md:mb-16">
-          <p className="text-[11px] uppercase tracking-[0.25em] text-amber-300/70 mb-3">
+          <p className="text-[13px] tracking-wide text-amber-300/70 mb-3">
             What Drives Us
           </p>
-          <h2 className="text-3xl md:text-5xl font-semibold uppercase leading-[0.95] tracking-tight text-white">
+          <h2 className="text-3xl md:text-5xl font-semibold leading-[0.95] tracking-tight text-white">
             Mission & Vision<span className="text-amber-400">.</span>
           </h2>
         </div>
@@ -289,9 +289,9 @@ const MissionVision = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
           <div
             data-mv-card
-            className="group relative border border-amber-900/30 bg-[#15110a] p-8 md:p-12 hover:border-amber-700/50 transition-colors duration-500"
+            className="group relative border border-amber-900/30 bg-[#1a1710] p-8 md:p-12 hover:border-amber-700/50 transition-colors duration-500"
           >
-            <div className="text-[11px] uppercase tracking-[0.3em] text-amber-400 mb-4">
+            <div className="text-[13px] tracking-wide text-amber-400 mb-4">
               01 — Mission
             </div>
             <h3 className="text-2xl md:text-3xl font-semibold text-white mb-6">
@@ -311,9 +311,9 @@ const MissionVision = () => {
 
           <div
             data-mv-card
-            className="group relative border border-amber-900/30 bg-[#15110a] p-8 md:p-12 hover:border-amber-700/50 transition-colors duration-500"
+            className="group relative border border-amber-900/30 bg-[#1a1710] p-8 md:p-12 hover:border-amber-700/50 transition-colors duration-500"
           >
-            <div className="text-[11px] uppercase tracking-[0.3em] text-amber-400 mb-4">
+            <div className="text-[13px] tracking-wide text-amber-400 mb-4">
               02 — Vision
             </div>
             <h3 className="text-2xl md:text-3xl font-semibold text-white mb-6">
@@ -399,12 +399,12 @@ const WhyShopWithUs = () => {
               <div
                 key={v.title}
                 data-value
-                className="group relative bg-white border border-stone-200 p-7 md:p-8 hover:border-amber-300 hover:shadow-[0_20px_40px_-15px_rgba(120,53,15,0.2)] transition-all duration-500"
+                className="group relative bg-white border border-stone-200 rounded-2xl p-7 md:p-8 hover:border-amber-300 hover:shadow-[0_20px_40px_-15px_rgba(120,53,15,0.2)] transition-all duration-500"
               >
                 <div className="flex h-12 w-12 items-center justify-center bg-amber-50 text-amber-700 mb-5 group-hover:bg-amber-500 group-hover:text-stone-900 transition-colors duration-500">
                   <Icon className="h-5 w-5" />
                 </div>
-                <div className="text-[10px] uppercase tracking-[0.25em] text-stone-400 mb-2">
+                <div className="text-xs tracking-wide text-stone-400 mb-2">
                   {String(i + 1).padStart(2, "0")}
                 </div>
                 <h3 className="text-lg font-semibold text-stone-900 mb-3 group-hover:text-amber-900 transition-colors">
@@ -418,7 +418,7 @@ const WhyShopWithUs = () => {
           {/* Pull quote card */}
           <div
             data-value
-            className="relative bg-[#0c0904] p-7 md:p-8 flex flex-col justify-between overflow-hidden"
+            className="relative bg-[#14120d] p-7 md:p-8 flex flex-col justify-between overflow-hidden"
           >
             <div
               className="pointer-events-none absolute inset-0 z-0"
@@ -433,7 +433,7 @@ const WhyShopWithUs = () => {
                 Trust is not promised — it is earned, one order at a time.
               </p>
             </div>
-            <p className="relative z-10 mt-6 text-[10px] uppercase tracking-[0.25em] text-amber-300/60">
+            <p className="relative z-10 mt-6 text-xs tracking-wide text-amber-300/60">
               — The MR Imperial Promise
             </p>
           </div>
@@ -501,7 +501,7 @@ const Founders = () => {
           {founders.map((f) => (
             <div key={f.name} data-founder className="group">
               {/* Photo frame placeholder */}
-              <div className="relative aspect-[4/5] mb-6 overflow-hidden bg-[#0c0904]">
+              <div className="relative aspect-[4/5] mb-6 overflow-hidden bg-[#14120d]">
                 <div
                   className="pointer-events-none absolute inset-0 z-0"
                   style={{
@@ -516,7 +516,7 @@ const Founders = () => {
                   </span>
                 </div>
                 <div className="absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-black/80 to-transparent">
-                  <p className="text-[10px] uppercase tracking-[0.3em] text-amber-300 mb-1">
+                  <p className="text-xs tracking-wide text-amber-300 mb-1">
                     {f.role}
                   </p>
                   <h3 className="text-xl md:text-2xl font-semibold text-white">
@@ -575,7 +575,7 @@ const ClosingPromise = () => {
   return (
     <section
       ref={ref}
-      className="relative overflow-hidden bg-[#0c0904] py-24 md:py-40"
+      className="relative overflow-hidden bg-[#14120d] py-24 md:py-40"
     >
       <div
         className="pointer-events-none absolute inset-0 z-0"
@@ -596,12 +596,12 @@ const ClosingPromise = () => {
       <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 text-center">
         <p
           data-promise-eyebrow
-          className="text-[11px] uppercase tracking-[0.3em] text-amber-300/70 mb-8"
+          className="text-[13px] tracking-wide text-amber-300/70 mb-8"
         >
           Our Promise to You
         </p>
 
-        <h2 className="text-3xl md:text-5xl lg:text-6xl font-semibold uppercase leading-[1.05] tracking-tight text-white mb-10">
+        <h2 className="text-3xl md:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-tight text-white mb-10">
           <span className="block overflow-hidden">
             <span data-promise-line className="inline-block">
               Shop with Confidence.
@@ -630,14 +630,14 @@ const ClosingPromise = () => {
         >
           <Link
             href="/all-products"
-            className="group inline-flex items-center gap-3 bg-amber-500 px-9 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-stone-900 transition-colors duration-500 hover:bg-amber-400"
+            className="group inline-flex items-center gap-3 bg-amber-500 px-9 py-4 text-xs font-semibold tracking-wide text-stone-900 transition-colors duration-500 hover:bg-amber-400"
           >
             Explore Products
             <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
           <Link
             href="/contact"
-            className="inline-flex items-center border border-amber-700/40 px-9 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-amber-100 transition-colors duration-500 hover:border-amber-400 hover:text-amber-300"
+            className="inline-flex items-center border border-amber-700/40 px-9 py-4 text-xs font-semibold tracking-wide text-amber-100 transition-colors duration-500 hover:border-amber-400 hover:text-amber-300"
           >
             Get in Touch
           </Link>

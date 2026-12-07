@@ -3,6 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { useCart } from "../context/CartContext";
+import { rememberOrder } from "@/lib/myOrders";
 import {
   Loader2,
   ArrowLeft,
@@ -51,7 +54,7 @@ const IconField = ({
   <div className={full ? "md:col-span-2" : ""}>
     <label
       htmlFor={name}
-      className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 mb-2"
+      className="block text-xs tracking-wide text-stone-500 mb-2"
     >
       {label}{" "}
       {required ? (
@@ -80,7 +83,7 @@ const IconField = ({
           Icon ? "pl-11" : "pl-4"
         } pr-4 py-3.5 bg-stone-50 border ${
           error ? "border-rose-400" : "border-stone-200"
-        } rounded-none focus:outline-none focus:border-amber-500 focus:bg-white text-sm transition-all placeholder-stone-400`}
+        } focus:outline-none focus:border-amber-500 focus:bg-white text-sm transition-all placeholder-stone-400`}
       />
     </div>
     {error && (
@@ -100,6 +103,8 @@ export default function PaymentClient() {
   const [touched, setTouched] = useState({});
 
   const router = useRouter();
+  const { data: session } = useSession();
+  const { clearCart } = useCart();
   const pageRef = useRef(null);
   const formRef = useRef(null);
 
@@ -111,6 +116,16 @@ export default function PaymentClient() {
     city: "",
     country: "Bangladesh",
   });
+
+  // ---------- Prefill from the signed-in account ----------
+  useEffect(() => {
+    if (!session?.user) return;
+    setCustomerInfo((prev) => ({
+      ...prev,
+      name: prev.name || session.user.name || "",
+      email: prev.email || session.user.email || "",
+    }));
+  }, [session?.user]);
 
   // ---------- Lenis smooth scroll ----------
   useEffect(() => {
@@ -157,9 +172,11 @@ export default function PaymentClient() {
     }
   }, []);
 
+  const hasOrder = Boolean(order);
+
   // ---------- Entrance animations ----------
   useEffect(() => {
-    if (isLoading || !order) return;
+    if (isLoading || !hasOrder) return;
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
       tl.from("[data-banner]", { y: 20, opacity: 0, duration: 0.6 })
@@ -176,9 +193,22 @@ export default function PaymentClient() {
         );
     }, pageRef);
     return () => ctx.revert();
-  }, [isLoading, order]);
+    // Only once the order loads, not when its delivery area changes.
+  }, [isLoading, hasOrder]);
 
   // ---------- Handlers ----------
+  const changeArea = (area) => {
+    const shippingCost = order.shippingRates[area];
+    const updated = {
+      ...order,
+      shippingLocation: area,
+      shippingCost,
+      totalPrice: order.totalPrice - (order.shippingCost || 0) + shippingCost,
+    };
+    setOrder(updated);
+    localStorage.setItem("pendingOrder", JSON.stringify(updated));
+  };
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setCustomerInfo((prev) => ({ ...prev, [name]: value }));
@@ -221,16 +251,19 @@ export default function PaymentClient() {
         {}
       )
     );
-    return Object.keys(errors).length === 0;
+    return ["name", "phone", "email", "city", "address"].find((f) => errors[f]);
   };
 
   const handlePayment = async (e) => {
     e?.preventDefault();
     if (!order) return;
 
-    if (!validateForm()) {
+    const invalidField = validateForm();
+    if (invalidField) {
       setError("Please correct the highlighted fields");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const input = document.getElementById(invalidField);
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
 
@@ -270,6 +303,8 @@ export default function PaymentClient() {
 
       if (data.success) {
         localStorage.removeItem("pendingOrder");
+        rememberOrder(data.data._id);
+        if (order.fromCart) clearCart();
         router.push(`/order-confirmation?orderId=${data.data._id}`);
       } else {
         throw new Error(data.message || "Order confirmation failed.");
@@ -296,7 +331,7 @@ export default function PaymentClient() {
           <div className="w-20 h-20 rounded-full bg-rose-50 flex items-center justify-center mb-6 border border-rose-200">
             <AlertCircle className="w-9 h-9 text-rose-600" />
           </div>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-rose-700 mb-2">
+          <p className="text-[13px] tracking-wide text-rose-700 mb-2">
             Error
           </p>
           <h3 className="text-xl font-medium text-stone-900 mb-3">
@@ -305,7 +340,7 @@ export default function PaymentClient() {
           <p className="text-stone-500 mb-8 text-sm">{error}</p>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-widest hover:bg-amber-500 hover:text-stone-900 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Home
@@ -344,7 +379,7 @@ export default function PaymentClient() {
   return (
     <div ref={pageRef} className="bg-stone-50 min-h-screen pb-24 md:pb-0">
       {/* ====== DARK GOLD BANNER ====== */}
-      <div className="relative bg-[#0c0904] pt-20 md:pt-24 overflow-hidden">
+      <div className="relative bg-[#14120d] pt-20 md:pt-24 overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0 z-0"
           style={{
@@ -366,7 +401,7 @@ export default function PaymentClient() {
           className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-6 md:pb-10"
         >
           {/* Breadcrumb */}
-          <ol className="flex items-center gap-2 text-[10px] md:text-[11px] uppercase tracking-[0.2em] md:tracking-[0.25em] text-amber-300/60 mb-6 md:mb-8">
+          <ol className="flex items-center gap-2 text-xs md:text-[13px] tracking-wide tracking-wide text-amber-300/60 mb-6 md:mb-8">
             <li>
               <Link href="/" className="hover:text-amber-200 transition-colors">
                 Home
@@ -387,16 +422,16 @@ export default function PaymentClient() {
 
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] md:text-[11px] uppercase tracking-[0.25em] md:tracking-[0.3em] text-amber-400 mb-2">
+              <p className="text-xs md:text-[13px] tracking-wide tracking-wide text-amber-400 mb-2">
                 Cash on Delivery
               </p>
-              <h1 className="text-3xl md:text-5xl font-semibold uppercase tracking-tight text-white">
+              <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-white">
                 Payment<span className="text-amber-400">.</span>
               </h1>
             </div>
             <button
               onClick={() => router.back()}
-              className="hidden md:flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] text-amber-300/70 hover:text-amber-200 transition-colors flex-shrink-0"
+              className="hidden md:flex items-center gap-1.5 text-[13px] tracking-wide text-amber-300/70 hover:text-amber-200 transition-colors flex-shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back
@@ -412,10 +447,10 @@ export default function PaymentClient() {
           {/* Mobile */}
           <div className="md:hidden">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] uppercase tracking-[0.2em] text-amber-700 font-semibold">
+              <span className="text-xs tracking-wide text-amber-700 font-semibold">
                 Final Step
               </span>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-stone-500">
+              <span className="text-xs tracking-wide text-stone-500">
                 Confirm Order
               </span>
             </div>
@@ -457,11 +492,11 @@ export default function PaymentClient() {
                       )}
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-[9px] uppercase tracking-[0.25em] text-stone-400">
+                      <span className="text-xs tracking-wide text-stone-400">
                         Step {s.num}
                       </span>
                       <span
-                        className={`text-[11px] uppercase tracking-[0.2em] font-semibold transition-colors duration-300 ${
+                        className={`text-[13px] tracking-wide font-semibold transition-colors duration-300 ${
                           s.done || s.active ? "text-stone-900" : "text-stone-400"
                         }`}
                       >
@@ -493,7 +528,7 @@ export default function PaymentClient() {
                   <p>{error}</p>
                   <button
                     type="button"
-                    className="mt-1.5 text-[10px] uppercase tracking-wider text-rose-800 hover:text-rose-900 font-semibold"
+                    className="mt-1.5 text-xs tracking-wider text-rose-800 hover:text-rose-900 font-semibold"
                     onClick={() => setError(null)}
                   >
                     Dismiss
@@ -505,12 +540,12 @@ export default function PaymentClient() {
             {/* Delivery info cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
               {/* Courier */}
-              <div className="bg-white border border-stone-200 p-4 md:p-5 flex items-start gap-3">
+              <div className="bg-white border border-stone-200 rounded-2xl p-4 md:p-5 flex items-start gap-3">
                 <div className="flex h-10 w-10 md:h-11 md:w-11 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200 flex-shrink-0">
                   <Package className="h-4 w-4 md:h-5 md:w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 mb-1">
+                  <p className="text-xs tracking-wide text-stone-500 mb-1">
                     Courier
                   </p>
                   <p className="text-sm font-semibold text-stone-900 mb-0.5">
@@ -526,12 +561,12 @@ export default function PaymentClient() {
               </div>
 
               {/* Payment method */}
-              <div className="bg-white border border-stone-200 p-4 md:p-5 flex items-start gap-3">
+              <div className="bg-white border border-stone-200 rounded-2xl p-4 md:p-5 flex items-start gap-3">
                 <div className="flex h-10 w-10 md:h-11 md:w-11 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200 flex-shrink-0">
                   <Banknote className="h-4 w-4 md:h-5 md:w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 mb-1">
+                  <p className="text-xs tracking-wide text-stone-500 mb-1">
                     Payment
                   </p>
                   <p className="text-sm font-semibold text-stone-900 mb-0.5">
@@ -548,7 +583,7 @@ export default function PaymentClient() {
             <div className="bg-amber-50/60 border border-amber-200/60 px-4 py-3 flex items-center gap-3">
               <Clock className="h-5 w-5 text-amber-700 flex-shrink-0" />
               <div>
-                <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold">
+                <p className="text-xs tracking-wide text-amber-700 font-semibold">
                   Estimated Delivery
                 </p>
                 <p className="text-sm text-stone-700 font-medium">
@@ -558,10 +593,10 @@ export default function PaymentClient() {
             </div>
 
             {/* Delivery form */}
-            <div ref={formRef} className="bg-white border border-stone-200 p-5 md:p-10">
+            <div ref={formRef} className="bg-white border border-stone-200 rounded-2xl p-5 md:p-10">
               <div className="mb-6 md:mb-8 flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-2">
+                  <p className="text-[13px] tracking-wide text-amber-700 mb-2">
                     Delivery Information
                   </p>
                   <h2 className="text-xl md:text-2xl font-semibold text-stone-900">
@@ -578,6 +613,36 @@ export default function PaymentClient() {
                 noValidate
                 className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5"
               >
+                {/* Cart orders already chose an area in the cart */}
+                {order.shippingRates && (
+                  <fieldset className="md:col-span-2">
+                    <legend className="block text-xs tracking-wide text-stone-500 mb-2">Delivery area</legend>
+                    <div className="grid grid-cols-2 gap-2 md:gap-3">
+                      {[
+                        ["inside", "Inside Dhaka"],
+                        ["outside", "Outside Dhaka"],
+                      ].map(([value, label]) => (
+                        <label
+                          key={value}
+                          className="cursor-pointer rounded-xl border border-stone-300 bg-white px-3 py-3 text-center text-sm font-medium text-stone-800 transition-colors has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-600"
+                        >
+                          <input
+                            type="radio"
+                            name="delivery-area"
+                            value={value}
+                            checked={order.shippingLocation === value}
+                            onChange={() => changeArea(value)}
+                            className="sr-only"
+                          />
+                          {label}
+                          <span className="block text-xs font-normal opacity-80">
+                            {order.shippingRates[value] ? `৳${order.shippingRates[value]}` : "Free delivery"}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
                 <IconField
                   label="Full Name"
                   name="name"
@@ -586,7 +651,7 @@ export default function PaymentClient() {
                   onBlur={handleBlur}
                   error={touched.name ? validateField("name", customerInfo.name) : ""}
                   required
-                  placeholder="John Doe"
+                  placeholder="Your full name"
                   icon={User}
                   autoComplete="name"
                 />
@@ -647,7 +712,7 @@ export default function PaymentClient() {
                   <button
                     type="button"
                     onClick={() => router.back()}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-4 border border-stone-300 text-stone-700 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-stone-100 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-4 border border-stone-300 text-stone-700 text-xs font-semibold tracking-wide hover:bg-stone-100 transition-colors"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Cancel
@@ -655,7 +720,7 @@ export default function PaymentClient() {
                   <button
                     type="submit"
                     disabled={isProcessing}
-                    className="group flex-1 inline-flex items-center justify-center gap-2 px-8 py-4 bg-amber-500 text-stone-900 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-400 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+                    className="group flex-1 inline-flex items-center justify-center gap-2 px-8 py-4 bg-amber-500 text-stone-900 text-xs font-semibold tracking-wide hover:bg-amber-400 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
                   >
                     {isProcessing ? (
                       <>
@@ -676,7 +741,7 @@ export default function PaymentClient() {
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="md:hidden col-span-2 inline-flex items-center justify-center gap-2 px-6 py-4 bg-amber-500 text-stone-900 text-xs font-semibold uppercase tracking-[0.2em] disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+                  className="md:hidden inline-flex items-center justify-center gap-2 px-6 py-4 bg-amber-500 text-stone-900 text-xs font-semibold tracking-wide disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
                 >
                   {isProcessing ? (
                     <>
@@ -696,9 +761,9 @@ export default function PaymentClient() {
 
           {/* ===== ORDER SUMMARY (RIGHT) ===== */}
           <div data-summary className="lg:col-span-1">
-            <div className="bg-white border border-stone-200 p-5 md:p-8 lg:sticky lg:top-24">
+            <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-8 lg:sticky lg:top-24">
               <div className="mb-5">
-                <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-1">
+                <p className="text-[13px] tracking-wide text-amber-700 mb-1">
                   Your Cart
                 </p>
                 <h2 className="text-xl font-semibold text-stone-900">
@@ -711,7 +776,7 @@ export default function PaymentClient() {
                 <div className="flex h-8 w-8 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200">
                   <Package className="h-4 w-4" />
                 </div>
-                <span className="text-xs uppercase tracking-widest text-stone-600 font-semibold">
+                <span className="text-xs tracking-wide text-stone-600 font-semibold">
                   {itemCount} {itemCount === 1 ? "Item" : "Items"}
                 </span>
               </div>
@@ -733,7 +798,7 @@ export default function PaymentClient() {
                             <Package className="h-5 w-5 text-stone-400" />
                           </div>
                         )}
-                        <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-[9px] font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
+                        <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-xs font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
                           {item.quantity}
                         </div>
                       </div>
@@ -741,7 +806,7 @@ export default function PaymentClient() {
                         <h3 className="text-xs font-medium text-stone-900 line-clamp-1">
                           {item.name}
                         </h3>
-                        <p className="text-[10px] text-stone-500 uppercase tracking-wider mt-0.5">
+                        <p className="text-xs text-stone-500 tracking-wider mt-0.5">
                           ৳{formatPrice(item.price)} each
                         </p>
                       </div>
@@ -774,7 +839,7 @@ export default function PaymentClient() {
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline pt-3 border-t border-stone-200 mt-3">
-                  <span className="text-xs uppercase tracking-[0.2em] font-semibold text-stone-900">
+                  <span className="text-xs tracking-wide font-semibold text-stone-900">
                     Total
                   </span>
                   <span className="text-2xl font-semibold text-stone-900 tabular-nums">
@@ -787,7 +852,7 @@ export default function PaymentClient() {
               <div className="mt-5 bg-amber-50/60 border border-amber-200/60 px-4 py-3 flex items-center gap-3">
                 <Wallet className="h-5 w-5 text-amber-700 flex-shrink-0" />
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold">
+                  <p className="text-xs tracking-wide text-amber-700 font-semibold">
                     Payment Method
                   </p>
                   <p className="text-sm text-stone-700 font-medium">
@@ -817,7 +882,7 @@ export default function PaymentClient() {
       </div>
 
       {/* ====== MOBILE STICKY ACTION BAR ====== */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0c0904] border-t border-amber-900/40">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#14120d] border-t border-amber-900/40">
         <div
           className="pointer-events-none absolute inset-0 z-0"
           style={{
@@ -827,7 +892,7 @@ export default function PaymentClient() {
         />
         <div className="relative z-10 px-3 py-3 flex items-center gap-2">
           <div className="flex-shrink-0 pr-2 border-r border-amber-900/30">
-            <p className="text-[9px] uppercase tracking-widest text-amber-300/60">
+            <p className="text-xs tracking-wide text-amber-300/60">
               Total
             </p>
             <p className="text-base font-semibold text-white tabular-nums">
@@ -837,7 +902,7 @@ export default function PaymentClient() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="flex items-center justify-center gap-1.5 py-3 px-4 border border-amber-700/40 text-amber-100 text-[11px] font-semibold uppercase tracking-[0.15em]"
+            className="flex items-center justify-center gap-1.5 py-3 px-4 border border-amber-700/40 text-amber-100 text-[13px] font-semibold tracking-wide"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
           </button>
@@ -845,7 +910,7 @@ export default function PaymentClient() {
             type="button"
             onClick={handlePayment}
             disabled={isProcessing}
-            className="flex-1 flex items-center justify-center gap-2 py-3 bg-amber-500 text-stone-900 text-[11px] font-semibold uppercase tracking-[0.15em] disabled:bg-stone-700 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-amber-500 text-stone-900 text-[13px] font-semibold tracking-wide disabled:bg-stone-700 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
           >
             {isProcessing ? (
               <Loader2 className="h-4 w-4 animate-spin" />

@@ -34,6 +34,7 @@ const formatPrice = (val) =>
 // ============ STATUS CONFIG ============
 const STATUS_CONFIG = {
   pending:    { label: "Pending",    color: "bg-amber-50 text-amber-700 border-amber-200",       icon: Clock,         step: 0 },
+  confirmed:  { label: "Confirmed",  color: "bg-blue-50 text-blue-700 border-blue-200",          icon: CheckCircle2,  step: 1 },
   processing: { label: "Processing", color: "bg-blue-50 text-blue-700 border-blue-200",          icon: Loader2,       step: 1 },
   shipped:    { label: "Shipped",    color: "bg-purple-50 text-purple-700 border-purple-200",    icon: Truck,         step: 2 },
   delivered:  { label: "Delivered",  color: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: CheckCircle2,  step: 3 },
@@ -90,7 +91,7 @@ function OrderTimeline({ currentStatus }) {
       <div className="bg-rose-50 border border-rose-200 px-5 py-4 flex items-center gap-3">
         <XCircle className="h-5 w-5 text-rose-600 flex-shrink-0" />
         <div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-rose-700 font-semibold">
+          <p className="text-xs tracking-wide text-rose-700 font-semibold">
             Order Cancelled
           </p>
           <p className="text-xs text-rose-600 mt-0.5">
@@ -102,8 +103,8 @@ function OrderTimeline({ currentStatus }) {
   }
 
   return (
-    <div className="bg-white border border-stone-200 p-5 md:p-6">
-      <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold mb-4">
+    <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-6">
+      <p className="text-xs tracking-wide text-amber-700 font-semibold mb-4">
         Order Progress
       </p>
       <div className="flex items-center">
@@ -129,7 +130,7 @@ function OrderTimeline({ currentStatus }) {
                 </div>
                 <span
                   className={cn(
-                    "text-[9px] md:text-[10px] uppercase tracking-wider font-semibold whitespace-nowrap",
+                    "text-xs md:text-xs tracking-wider font-semibold whitespace-nowrap",
                     isComplete || isCurrent ? "text-stone-900" : "text-stone-400"
                   )}
                 >
@@ -159,7 +160,7 @@ const InfoRow = ({ icon: Icon, label, value }) => (
       <Icon className="h-3.5 w-3.5" />
     </div>
     <div className="min-w-0 flex-1">
-      <p className="text-[10px] uppercase tracking-[0.2em] text-stone-500 font-medium mb-0.5">
+      <p className="text-xs tracking-wide text-stone-500 font-medium mb-0.5">
         {label}
       </p>
       <p className="text-sm text-stone-900 break-words">{value || "—"}</p>
@@ -244,7 +245,7 @@ const OrderDetailsPage = () => {
       <div className="min-h-screen bg-stone-50 flex items-center justify-center">
         <div className="text-center">
           <Loader2 className="h-10 w-10 animate-spin text-amber-500 mx-auto" />
-          <p className="mt-4 text-[10px] uppercase tracking-[0.25em] text-stone-500">Loading order...</p>
+          <p className="mt-4 text-xs tracking-wide text-stone-500">Loading order...</p>
         </div>
       </div>
     );
@@ -254,18 +255,18 @@ const OrderDetailsPage = () => {
   if (error || !order) {
     return (
       <div className="min-h-screen bg-stone-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white border border-stone-200 p-8 text-center">
+        <div className="max-w-md w-full bg-white border border-stone-200 rounded-2xl p-8 text-center">
           <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="h-7 w-7 text-rose-600" />
           </div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-rose-700 mb-2">Error</p>
+          <p className="text-xs tracking-wide text-rose-700 mb-2">Error</p>
           <h3 className="text-lg font-semibold text-stone-900 mb-2">
             {error ? "Couldn't load order" : "Order not found"}
           </h3>
           <p className="text-sm text-stone-500 mb-6">{error || "This order may have been removed."}</p>
           <button
             onClick={() => router.push("/manage-my-order")}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-stone-900 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Orders
@@ -297,7 +298,7 @@ const OrderDetailsPage = () => {
   return (
     <div className="min-h-screen bg-stone-50 pb-20 md:pb-0">
       {/* ====== DARK GOLD BANNER ====== */}
-      <div className="relative bg-[#0c0904] pt-20 md:pt-24 overflow-hidden">
+      <div className="relative bg-[#14120d] pt-20 md:pt-24 overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0 z-0"
           style={{
@@ -316,7 +317,7 @@ const OrderDetailsPage = () => {
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-6 md:pb-10">
           {/* Breadcrumb */}
-          <ol className="flex items-center gap-2 text-[10px] md:text-[11px] uppercase tracking-[0.2em] md:tracking-[0.25em] text-amber-300/60 mb-6 md:mb-8 overflow-hidden">
+          <ol className="flex items-center gap-2 text-xs md:text-[13px] tracking-wide tracking-wide text-amber-300/60 mb-6 md:mb-8 overflow-hidden">
             <li>
               <button onClick={() => router.push("/")} className="hover:text-amber-200 transition-colors">
                 Home
@@ -336,10 +337,10 @@ const OrderDetailsPage = () => {
 
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div>
-              <p className="text-[10px] md:text-[11px] uppercase tracking-[0.25em] md:tracking-[0.3em] text-amber-400 mb-2">
+              <p className="text-xs md:text-[13px] tracking-wide tracking-wide text-amber-400 mb-2">
                 Order Details
               </p>
-              <h1 className="text-3xl md:text-5xl font-semibold uppercase tracking-tight text-white">
+              <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-white">
                 Order<span className="text-amber-400">.</span>
               </h1>
               <p className="text-sm text-amber-100/50 mt-2 tabular-nums">
@@ -350,14 +351,14 @@ const OrderDetailsPage = () => {
             {/* Status + payment badges */}
             <div className="flex flex-wrap gap-2 flex-shrink-0">
               <span className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider border",
+                "inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold tracking-wider border",
                 status.color
               )}>
                 <StatusIcon className="h-3.5 w-3.5" />
                 {status.label}
               </span>
               <span className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider border",
+                "inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold tracking-wider border",
                 payment.color
               )}>
                 <CreditCard className="h-3.5 w-3.5" />
@@ -373,7 +374,7 @@ const OrderDetailsPage = () => {
         {/* Back button */}
         <button
           onClick={() => router.push("/manage-my-order")}
-          className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] text-stone-500 hover:text-amber-700 mb-6 transition-colors"
+          className="inline-flex items-center gap-1.5 text-[13px] tracking-wide text-stone-500 hover:text-amber-700 mb-6 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Orders
@@ -389,10 +390,10 @@ const OrderDetailsPage = () => {
           {/* ===== LEFT: Order Items ===== */}
           <div className="lg:col-span-2 space-y-6">
             {/* Items card */}
-            <div className="bg-white border border-stone-200 overflow-hidden">
+            <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden">
               <div className="px-5 md:px-6 py-4 border-b border-stone-200 bg-stone-50/50 flex items-center justify-between">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold mb-0.5">
+                  <p className="text-xs tracking-wide text-amber-700 font-semibold mb-0.5">
                     Your Cart
                   </p>
                   <h2 className="text-base md:text-lg font-semibold text-stone-900">
@@ -403,7 +404,7 @@ const OrderDetailsPage = () => {
                   <div className="flex h-8 w-8 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200">
                     <Package className="h-3.5 w-3.5" />
                   </div>
-                  <span className="text-xs uppercase tracking-widest text-stone-600 font-semibold">
+                  <span className="text-xs tracking-wide text-stone-600 font-semibold">
                     {itemCount} {itemCount === 1 ? "Item" : "Items"}
                   </span>
                 </div>
@@ -423,7 +424,7 @@ const OrderDetailsPage = () => {
                             <ShoppingBag className="h-5 w-5 text-stone-400" />
                           </div>
                         )}
-                        <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-[9px] font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
+                        <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-xs font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
                           {item.quantity}
                         </div>
                       </div>
@@ -431,7 +432,7 @@ const OrderDetailsPage = () => {
                         <h3 className="text-xs md:text-sm font-medium text-stone-900 line-clamp-2">
                           {item.name}
                         </h3>
-                        <p className="text-[10px] md:text-xs text-stone-500 uppercase tracking-wider mt-0.5 tabular-nums">
+                        <p className="text-xs md:text-xs text-stone-500 tracking-wider mt-0.5 tabular-nums">
                           ৳{formatPrice(item.price)} each
                         </p>
                       </div>
@@ -439,7 +440,7 @@ const OrderDetailsPage = () => {
                         <p className="text-sm md:text-base font-semibold text-stone-900 tabular-nums">
                           ৳{formatPrice((item.price || 0) * (item.quantity || 0))}
                         </p>
-                        <p className="text-[10px] text-stone-400 tabular-nums">
+                        <p className="text-xs text-stone-400 tabular-nums">
                           × {item.quantity}
                         </p>
                       </div>
@@ -474,7 +475,7 @@ const OrderDetailsPage = () => {
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline pt-3 border-t border-stone-200 mt-3">
-                  <span className="text-xs uppercase tracking-[0.2em] font-semibold text-stone-900">
+                  <span className="text-xs tracking-wide font-semibold text-stone-900">
                     Total
                   </span>
                   <span className="text-xl md:text-2xl font-semibold text-stone-900 tabular-nums">
@@ -488,7 +489,7 @@ const OrderDetailsPage = () => {
             <div className="flex flex-col sm:flex-row justify-between gap-3">
               <button
                 onClick={handlePrint}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-stone-300 text-stone-700 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-stone-100 transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-stone-300 text-stone-700 text-xs font-semibold tracking-wide hover:bg-stone-100 transition-colors"
               >
                 <Printer className="h-4 w-4" />
                 Print Order
@@ -498,7 +499,7 @@ const OrderDetailsPage = () => {
                 <button
                   onClick={handleCancelOrder}
                   disabled={isCancelling}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-rose-300 text-rose-700 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-rose-300 text-rose-700 text-xs font-semibold tracking-wide hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {isCancelling ? (
                     <>
@@ -519,10 +520,10 @@ const OrderDetailsPage = () => {
           {/* ===== RIGHT: Summary sidebar ===== */}
           <div className="lg:col-span-1 space-y-6">
             {/* Delivery info */}
-            <div className="bg-white border border-stone-200 p-5 md:p-6">
+            <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-6">
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold mb-1">
+                  <p className="text-xs tracking-wide text-amber-700 font-semibold mb-1">
                     Delivery
                   </p>
                   <h3 className="text-base font-semibold text-stone-900">
@@ -545,7 +546,7 @@ const OrderDetailsPage = () => {
                 value={
                   <>
                     Steadfast Courier
-                    <span className="block text-[10px] text-stone-500 mt-0.5">
+                    <span className="block text-xs text-stone-500 mt-0.5">
                       {order.shippingLocation === "inside" ? "Inside Dhaka" : "Outside Dhaka"}
                     </span>
                   </>
@@ -566,10 +567,10 @@ const OrderDetailsPage = () => {
 
             {/* Customer info */}
             {(customer.name || customer.phone || customer.address) && (
-              <div className="bg-white border border-stone-200 p-5 md:p-6">
+              <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-6">
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold mb-1">
+                    <p className="text-xs tracking-wide text-amber-700 font-semibold mb-1">
                       Recipient
                     </p>
                     <h3 className="text-base font-semibold text-stone-900">
@@ -604,7 +605,7 @@ const OrderDetailsPage = () => {
 
             {/* Payment method */}
             <div className="bg-amber-50/60 border border-amber-200/60 p-5 md:p-6">
-              <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold mb-3">
+              <p className="text-xs tracking-wide text-amber-700 font-semibold mb-3">
                 Payment Method
               </p>
               <div className="flex items-center gap-3">
@@ -621,7 +622,7 @@ const OrderDetailsPage = () => {
             </div>
 
             {/* Trust badges */}
-            <div className="bg-[#0c0904] p-5 md:p-6 relative overflow-hidden">
+            <div className="bg-[#14120d] p-5 md:p-6 relative overflow-hidden">
               <div
                 className="pointer-events-none absolute inset-0 z-0"
                 style={{
@@ -647,7 +648,7 @@ const OrderDetailsPage = () => {
             {/* Continue shopping */}
             <button
               onClick={() => router.push("/")}
-              className="group w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-stone-900 transition-colors"
+              className="group w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors"
             >
               Continue Shopping
               <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

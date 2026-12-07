@@ -40,7 +40,7 @@ if (typeof window !== "undefined") {
 // ============ SKELETON ============
 const CheckoutSkeleton = () => (
   <div className="bg-stone-50 min-h-screen">
-    <div className="h-14 bg-[#0c0904]" />
+    <div className="h-14 bg-[#14120d]" />
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
       <div className="h-4 w-20 bg-stone-200 animate-pulse mb-6" />
       <div className="h-10 w-48 bg-stone-200 animate-pulse mb-8" />
@@ -72,7 +72,7 @@ const IconField = ({
   <div className={full ? "md:col-span-2" : ""}>
     <label
       htmlFor={name}
-      className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 mb-2"
+      className="block text-xs tracking-wide text-stone-500 mb-2"
     >
       {label} {required && <span className="text-amber-700">*</span>}
     </label>
@@ -91,7 +91,7 @@ const IconField = ({
         autoComplete={autoComplete}
         className={`w-full ${
           Icon ? "pl-11" : "pl-4"
-        } pr-4 py-3.5 bg-stone-50 border border-stone-200 rounded-none focus:outline-none focus:border-amber-500 focus:bg-white text-sm transition-all placeholder-stone-400`}
+        } pr-4 py-3.5 bg-stone-50 border border-stone-200 focus:outline-none focus:border-amber-500 focus:bg-white text-sm transition-all placeholder-stone-400`}
       />
     </div>
   </div>
@@ -110,10 +110,10 @@ const StepIndicator = ({ step }) => {
       {/* Mobile compact version */}
       <div className="md:hidden">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[10px] uppercase tracking-[0.2em] text-amber-700 font-semibold">
+          <span className="text-xs tracking-wide text-amber-700 font-semibold">
             Step {step} of 3
           </span>
-          <span className="text-[10px] uppercase tracking-[0.2em] text-stone-500">
+          <span className="text-xs tracking-wide text-stone-500">
             {steps[step - 1]?.label}
           </span>
         </div>
@@ -153,11 +153,11 @@ const StepIndicator = ({ step }) => {
                   )}
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[9px] uppercase tracking-[0.25em] text-stone-400">
+                  <span className="text-xs tracking-wide text-stone-400">
                     Step {s.num}
                   </span>
                   <span
-                    className={`text-[11px] uppercase tracking-[0.2em] font-semibold transition-colors duration-300 ${
+                    className={`text-[13px] tracking-wide font-semibold transition-colors duration-300 ${
                       isActive || isDone ? "text-stone-900" : "text-stone-400"
                     }`}
                   >
@@ -463,7 +463,7 @@ const CheckoutPage = () => {
           <div className="w-20 h-20 rounded-full bg-rose-50 flex items-center justify-center mb-6 border border-rose-200">
             <AlertCircle className="w-9 h-9 text-rose-600" />
           </div>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-rose-700 mb-2">
+          <p className="text-[13px] tracking-wide text-rose-700 mb-2">
             Error
           </p>
           <h3 className="text-xl font-medium text-stone-900 mb-3">
@@ -472,7 +472,7 @@ const CheckoutPage = () => {
           <p className="text-stone-500 mb-8 text-sm">{error}</p>
           <Link
             href="/manage-add-to-cart"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-widest hover:bg-amber-500 hover:text-stone-900 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Cart
@@ -489,7 +489,7 @@ const CheckoutPage = () => {
           <div className="w-20 h-20 rounded-full bg-stone-100 flex items-center justify-center mb-6 border border-stone-200">
             <ShoppingCart className="w-9 h-9 text-stone-400" />
           </div>
-          <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-2">
+          <p className="text-[13px] tracking-wide text-amber-700 mb-2">
             Empty Cart
           </p>
           <h3 className="text-xl font-medium text-stone-900 mb-3">
@@ -500,7 +500,7 @@ const CheckoutPage = () => {
           </p>
           <Link
             href="/products"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold uppercase tracking-widest hover:bg-amber-500 hover:text-stone-900 transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Continue Shopping
@@ -535,7 +535,7 @@ const CheckoutPage = () => {
   return (
     <div ref={pageRef} className="bg-stone-50 min-h-screen pb-24 md:pb-0">
       {/* ====== DARK GOLD BANNER ====== */}
-      <div className="relative bg-[#0c0904] pt-20 md:pt-24 overflow-hidden">
+      <div className="relative bg-[#14120d] pt-20 md:pt-24 overflow-hidden">
         {/* Gold glow */}
         <div
           className="pointer-events-none absolute inset-0 z-0"
@@ -559,7 +559,7 @@ const CheckoutPage = () => {
           className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-6 md:pb-10"
         >
           {/* Breadcrumb */}
-          <ol className="flex items-center gap-2 text-[10px] md:text-[11px] uppercase tracking-[0.2em] md:tracking-[0.25em] text-amber-300/60 mb-6 md:mb-8">
+          <ol className="flex items-center gap-2 text-xs md:text-[13px] tracking-wide tracking-wide text-amber-300/60 mb-6 md:mb-8">
             <li>
               <Link href="/" className="hover:text-amber-200 transition-colors">
                 Home
@@ -580,19 +580,19 @@ const CheckoutPage = () => {
 
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] md:text-[11px] uppercase tracking-[0.25em] md:tracking-[0.3em] text-amber-400 mb-2">
+              <p className="text-xs md:text-[13px] tracking-wide tracking-wide text-amber-400 mb-2">
                 Complete Your Order
               </p>
               <h1
                 data-title
-                className="text-3xl md:text-5xl font-semibold uppercase tracking-tight text-white"
+                className="text-3xl md:text-5xl font-semibold tracking-tight text-white"
               >
                 Checkout<span className="text-amber-400">.</span>
               </h1>
             </div>
             <button
               onClick={() => router.back()}
-              className="hidden md:flex items-center gap-1.5 text-[11px] uppercase tracking-[0.25em] text-amber-300/70 hover:text-amber-200 transition-colors flex-shrink-0"
+              className="hidden md:flex items-center gap-1.5 text-[13px] tracking-wide text-amber-300/70 hover:text-amber-200 transition-colors flex-shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back
@@ -612,10 +612,10 @@ const CheckoutPage = () => {
           <div data-main className="lg:col-span-2 space-y-6">
             {/* Step 1: Shipping Information */}
             {step === 1 && (
-              <div className="bg-white border border-stone-200 p-5 md:p-10">
+              <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-10">
                 <div className="mb-6 md:mb-8 flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-2">
+                    <p className="text-[13px] tracking-wide text-amber-700 mb-2">
                       Step 01 — Shipping
                     </p>
                     <h2 className="text-xl md:text-2xl font-semibold text-stone-900">
@@ -711,7 +711,7 @@ const CheckoutPage = () => {
                   <div className="md:col-span-2">
                     <label
                       htmlFor="notes"
-                      className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 mb-2"
+                      className="block text-xs tracking-wide text-stone-500 mb-2"
                     >
                       Order Notes <span className="text-stone-400">(optional)</span>
                     </label>
@@ -722,7 +722,7 @@ const CheckoutPage = () => {
                       onChange={handleInputChange}
                       rows="2"
                       placeholder="Special delivery instructions..."
-                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-none focus:outline-none focus:border-amber-500 focus:bg-white text-sm transition-all resize-none placeholder-stone-400"
+                      className="w-full px-4 py-3 bg-stone-50 border border-stone-200 focus:outline-none focus:border-amber-500 focus:bg-white text-sm transition-all resize-none placeholder-stone-400"
                     />
                   </div>
                 </div>
@@ -731,7 +731,7 @@ const CheckoutPage = () => {
                 <div className="mt-6 bg-amber-50/60 border border-amber-200/60 px-4 py-3 flex items-center gap-3">
                   <Clock className="h-5 w-5 text-amber-700 flex-shrink-0" />
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.25em] text-amber-700 font-semibold">
+                    <p className="text-xs tracking-wide text-amber-700 font-semibold">
                       Estimated Delivery
                     </p>
                     <p className="text-sm text-stone-700 font-medium">
@@ -756,7 +756,7 @@ const CheckoutPage = () => {
                         <div className="flex h-9 w-9 items-center justify-center bg-amber-50 text-amber-700 mb-1.5">
                           <Icon className="h-4 w-4" />
                         </div>
-                        <span className="text-[10px] font-semibold text-stone-900 uppercase tracking-wider">
+                        <span className="text-xs font-semibold text-stone-900 tracking-wider">
                           {t.title}
                         </span>
                       </div>
@@ -780,10 +780,10 @@ const CheckoutPage = () => {
                         <div className="flex h-10 w-10 items-center justify-center bg-amber-50 text-amber-700 mb-2">
                           <Icon className="h-4 w-4" />
                         </div>
-                        <h4 className="text-[11px] font-semibold text-stone-900 uppercase tracking-wider mb-0.5">
+                        <h4 className="text-[13px] font-semibold text-stone-900 tracking-wider mb-0.5">
                           {t.title}
                         </h4>
-                        <p className="text-[10px] text-stone-500">{t.desc}</p>
+                        <p className="text-xs text-stone-500">{t.desc}</p>
                       </div>
                     );
                   })}
@@ -794,7 +794,7 @@ const CheckoutPage = () => {
                   <button
                     onClick={handleCreateOrder}
                     disabled={isProcessing}
-                    className="group inline-flex items-center gap-3 px-8 py-4 bg-amber-500 text-stone-900 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-400 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+                    className="group inline-flex items-center gap-3 px-8 py-4 bg-amber-500 text-stone-900 text-xs font-semibold tracking-wide hover:bg-amber-400 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
                   >
                     {isProcessing ? (
                       <>
@@ -814,10 +814,10 @@ const CheckoutPage = () => {
 
             {/* Step 2: Payment Method */}
             {step === 2 && (
-              <div className="bg-white border border-stone-200 p-5 md:p-10">
+              <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-10">
                 <div className="mb-6 md:mb-8 flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-2">
+                    <p className="text-[13px] tracking-wide text-amber-700 mb-2">
                       Step 02 — Payment
                     </p>
                     <h2 className="text-xl md:text-2xl font-semibold text-stone-900">
@@ -874,7 +874,7 @@ const CheckoutPage = () => {
                           <h3 className="text-sm font-semibold text-stone-900">
                             SSLCommerz
                           </h3>
-                          <span className="text-[9px] uppercase tracking-wider bg-emerald-100 text-emerald-700 px-1.5 py-0.5 font-semibold">
+                          <span className="text-xs tracking-wider bg-emerald-100 text-emerald-700 px-1.5 py-0.5 font-semibold">
                             Recommended
                           </span>
                         </div>
@@ -891,7 +891,7 @@ const CheckoutPage = () => {
                           (p) => (
                             <span
                               key={p}
-                              className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider bg-stone-100 border border-stone-200 text-stone-600"
+                              className="px-2 py-1 text-xs font-bold tracking-wider bg-stone-100 border border-stone-200 text-stone-600"
                             >
                               {p}
                             </span>
@@ -913,7 +913,7 @@ const CheckoutPage = () => {
                           <h3 className="text-sm font-semibold text-stone-500">
                             Cash on Delivery
                           </h3>
-                          <span className="text-[9px] uppercase tracking-wider bg-stone-200 text-stone-500 px-1.5 py-0.5 font-semibold">
+                          <span className="text-xs tracking-wider bg-stone-200 text-stone-500 px-1.5 py-0.5 font-semibold">
                             Coming Soon
                           </span>
                         </div>
@@ -937,7 +937,7 @@ const CheckoutPage = () => {
 
                 {/* Order recap */}
                 <div className="mt-6 pt-6 border-t border-stone-200">
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 mb-3">
+                  <p className="text-xs tracking-wide text-stone-500 mb-3">
                     Shipping To
                   </p>
                   <div className="text-sm text-stone-700 space-y-0.5">
@@ -959,7 +959,7 @@ const CheckoutPage = () => {
                 <div className="mt-8 hidden md:flex justify-between gap-3">
                   <button
                     onClick={() => setStep(1)}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-4 border border-stone-300 text-stone-700 text-xs font-semibold uppercase tracking-[0.2em] hover:bg-stone-100 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-4 border border-stone-300 text-stone-700 text-xs font-semibold tracking-wide hover:bg-stone-100 transition-colors"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Back to Shipping
@@ -967,7 +967,7 @@ const CheckoutPage = () => {
                   <button
                     onClick={handlePayment}
                     disabled={isProcessing}
-                    className="group inline-flex items-center justify-center gap-2 px-8 py-4 bg-stone-900 text-white text-xs font-semibold uppercase tracking-[0.2em] hover:bg-amber-500 hover:text-stone-900 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+                    className="group inline-flex items-center justify-center gap-2 px-8 py-4 bg-stone-900 text-white text-xs font-semibold tracking-wide hover:bg-amber-500 hover:text-stone-900 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
                   >
                     {isProcessing ? (
                       <>
@@ -989,7 +989,7 @@ const CheckoutPage = () => {
             {step === 3 && (
               <div
                 ref={confirmationRef}
-                className="bg-white border border-stone-200 p-6 md:p-12 relative overflow-hidden"
+                className="bg-white border border-stone-200 rounded-2xl p-6 md:p-12 relative overflow-hidden"
               >
                 {/* Background glow */}
                 <div
@@ -1023,7 +1023,7 @@ const CheckoutPage = () => {
 
                   <p
                     data-confirm-eyebrow
-                    className="text-[11px] uppercase tracking-[0.3em] text-amber-700 mb-3"
+                    className="text-[13px] tracking-wide text-amber-700 mb-3"
                   >
                     Order Confirmed
                   </p>
@@ -1045,7 +1045,7 @@ const CheckoutPage = () => {
                     data-order-id
                     className="inline-block bg-stone-50 border border-stone-200 px-6 py-4 mb-8"
                   >
-                    <p className="text-[10px] uppercase tracking-[0.25em] text-stone-500 mb-1">
+                    <p className="text-xs tracking-wide text-stone-500 mb-1">
                       Order ID
                     </p>
                     <p className="font-mono font-semibold text-stone-900 text-sm">
@@ -1058,7 +1058,7 @@ const CheckoutPage = () => {
                     className="flex items-center justify-center gap-2 text-xs text-stone-500"
                   >
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span className="uppercase tracking-widest">
+                    <span className="tracking-wide">
                       Redirecting to payment...
                     </span>
                   </div>
@@ -1069,10 +1069,10 @@ const CheckoutPage = () => {
 
           {/* ===== ORDER SUMMARY (RIGHT) ===== */}
           <div data-summary className="lg:col-span-1">
-            <div className="bg-white border border-stone-200 p-5 md:p-8 lg:sticky lg:top-24">
+            <div className="bg-white border border-stone-200 rounded-2xl p-5 md:p-8 lg:sticky lg:top-24">
               <div className="mb-5 flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.25em] text-amber-700 mb-1">
+                  <p className="text-[13px] tracking-wide text-amber-700 mb-1">
                     Your Cart
                   </p>
                   <h2 className="text-xl font-semibold text-stone-900">
@@ -1081,7 +1081,7 @@ const CheckoutPage = () => {
                 </div>
                 <Link
                   href="/manage-add-to-cart"
-                  className="text-[10px] uppercase tracking-[0.2em] text-stone-500 hover:text-amber-700 transition-colors"
+                  className="text-xs tracking-wide text-stone-500 hover:text-amber-700 transition-colors"
                 >
                   Edit
                 </Link>
@@ -1092,7 +1092,7 @@ const CheckoutPage = () => {
                 <div className="flex h-8 w-8 items-center justify-center bg-amber-50 text-amber-700 border border-amber-200">
                   <Package className="h-4 w-4" />
                 </div>
-                <span className="text-xs uppercase tracking-widest text-stone-600 font-semibold">
+                <span className="text-xs tracking-wide text-stone-600 font-semibold">
                   {itemCount} {itemCount === 1 ? "Item" : "Items"}
                 </span>
               </div>
@@ -1110,7 +1110,7 @@ const CheckoutPage = () => {
                         alt={item.name}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-[9px] font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
+                      <div className="absolute -top-1 -right-1 bg-stone-900 text-white text-xs font-semibold w-5 h-5 rounded-full flex items-center justify-center tabular-nums">
                         {item.quantity}
                       </div>
                     </div>
@@ -1118,7 +1118,7 @@ const CheckoutPage = () => {
                       <h3 className="text-xs font-medium text-stone-900 line-clamp-1">
                         {item.name}
                       </h3>
-                      <p className="text-[10px] text-stone-500 uppercase tracking-wider mt-0.5">
+                      <p className="text-xs text-stone-500 tracking-wider mt-0.5">
                         ৳{formatPrice(item.price)} each
                       </p>
                     </div>
@@ -1134,7 +1134,7 @@ const CheckoutPage = () => {
               {/* Promo code */}
               {!promoApplied ? (
                 <div className="mb-5 pb-5 border-b border-stone-200">
-                  <label className="block text-[10px] uppercase tracking-[0.2em] text-stone-500 mb-2">
+                  <label className="block text-xs tracking-wide text-stone-500 mb-2">
                     Promo Code
                   </label>
                   <div className="flex gap-2">
@@ -1146,22 +1146,22 @@ const CheckoutPage = () => {
                         onChange={(e) => setPromoCode(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyPromo())}
                         placeholder="Enter code"
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-200 rounded-none focus:outline-none focus:border-amber-500 text-sm uppercase tracking-wider placeholder-stone-400 placeholder:normal-case placeholder:tracking-normal"
+                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 border border-stone-200 focus:outline-none focus:border-amber-500 text-sm tracking-wider placeholder-stone-400 placeholder:normal-case placeholder:tracking-normal"
                       />
                     </div>
                     <button
                       onClick={applyPromo}
-                      className="px-4 py-2.5 bg-stone-900 text-white text-[10px] uppercase tracking-widest font-semibold hover:bg-amber-500 hover:text-stone-900 transition-colors"
+                      className="px-4 py-2.5 bg-stone-900 text-white text-xs tracking-wide font-semibold hover:bg-amber-500 hover:text-stone-900 transition-colors"
                     >
                       Apply
                     </button>
                   </div>
                   {promoError && (
-                    <p className="mt-2 text-[10px] uppercase tracking-wider text-rose-600">
+                    <p className="mt-2 text-xs tracking-wider text-rose-600">
                       {promoError}
                     </p>
                   )}
-                  <p className="mt-2 text-[10px] text-stone-400">
+                  <p className="mt-2 text-xs text-stone-400">
                     Try <span className="font-mono font-semibold">WELCOME10</span> or{" "}
                     <span className="font-mono font-semibold">MRIMPERIAL15</span>
                   </p>
@@ -1171,13 +1171,13 @@ const CheckoutPage = () => {
                   <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3 py-2.5">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                      <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
+                      <span className="text-xs font-semibold text-emerald-700 tracking-wider">
                         {promoCode}
                       </span>
                     </div>
                     <button
                       onClick={removePromo}
-                      className="text-[10px] uppercase tracking-wider text-stone-500 hover:text-rose-600 transition-colors"
+                      className="text-xs tracking-wider text-stone-500 hover:text-rose-600 transition-colors"
                     >
                       Remove
                     </button>
@@ -1207,7 +1207,7 @@ const CheckoutPage = () => {
                 <div className="flex justify-between text-sm">
                   <span className="text-stone-600">Shipping</span>
                   {shippingCost === 0 ? (
-                    <span className="text-emerald-700 font-medium uppercase tracking-wider text-xs">
+                    <span className="text-emerald-700 font-medium tracking-wider text-xs">
                       Free
                     </span>
                   ) : (
@@ -1217,7 +1217,7 @@ const CheckoutPage = () => {
                   )}
                 </div>
                 <div className="flex justify-between items-baseline pt-3 border-t border-stone-200 mt-3">
-                  <span className="text-xs uppercase tracking-[0.2em] font-semibold text-stone-900">
+                  <span className="text-xs tracking-wide font-semibold text-stone-900">
                     Total
                   </span>
                   <span className="text-2xl font-semibold text-stone-900 tabular-nums">
@@ -1247,7 +1247,7 @@ const CheckoutPage = () => {
       </div>
 
       {/* ====== MOBILE STICKY ACTION BAR ====== */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0c0904] border-t border-amber-900/40">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#14120d] border-t border-amber-900/40">
         <div
           className="pointer-events-none absolute inset-0 z-0"
           style={{
@@ -1257,7 +1257,7 @@ const CheckoutPage = () => {
         />
         <div className="relative z-10 px-3 py-3 flex items-center gap-2">
           <div className="flex-shrink-0 pr-2 border-r border-amber-900/30">
-            <p className="text-[9px] uppercase tracking-widest text-amber-300/60">
+            <p className="text-xs tracking-wide text-amber-300/60">
               Total
             </p>
             <p className="text-base font-semibold text-white tabular-nums">
@@ -1269,7 +1269,7 @@ const CheckoutPage = () => {
             <button
               onClick={handleCreateOrder}
               disabled={isProcessing}
-              className="flex-1 flex items-center justify-center gap-2 py-3 bg-amber-500 text-stone-900 text-[11px] font-semibold uppercase tracking-[0.15em] disabled:bg-stone-700 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+              className="flex-1 flex items-center justify-center gap-2 py-3 bg-amber-500 text-stone-900 text-[13px] font-semibold tracking-wide disabled:bg-stone-700 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
             >
               {isProcessing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1286,14 +1286,14 @@ const CheckoutPage = () => {
             <>
               <button
                 onClick={() => setStep(1)}
-                className="flex items-center justify-center gap-1.5 py-3 px-4 border border-amber-700/40 text-amber-100 text-[11px] font-semibold uppercase tracking-[0.15em]"
+                className="flex items-center justify-center gap-1.5 py-3 px-4 border border-amber-700/40 text-amber-100 text-[13px] font-semibold tracking-wide"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={handlePayment}
                 disabled={isProcessing}
-                className="flex-1 flex items-center justify-center gap-2 py-3 bg-amber-500 text-stone-900 text-[11px] font-semibold uppercase tracking-[0.15em] disabled:bg-stone-700 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 py-3 bg-amber-500 text-stone-900 text-[13px] font-semibold tracking-wide disabled:bg-stone-700 disabled:text-stone-400 disabled:cursor-not-allowed transition-colors"
               >
                 {isProcessing ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1308,7 +1308,7 @@ const CheckoutPage = () => {
           )}
 
           {step === 3 && (
-            <div className="flex-1 flex items-center justify-center gap-2 py-3 text-amber-300 text-[11px] font-semibold uppercase tracking-[0.15em]">
+            <div className="flex-1 flex items-center justify-center gap-2 py-3 text-amber-300 text-[13px] font-semibold tracking-wide">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Redirecting...
             </div>
